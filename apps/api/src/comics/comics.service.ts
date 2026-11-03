@@ -122,7 +122,7 @@ const COMIC_INCLUDE = {
 export class ComicsService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async create(dto: CreateComicDto) {
+  async create(dto: CreateComicDto, userId: string) {
     if (!dto || typeof dto.title !== 'string' || dto.title.trim().length === 0) {
       throw new BadRequestException('title is required and must not be empty');
     }
@@ -167,6 +167,7 @@ export class ComicsService {
         status: dto.status,
         coverUrl: dto.coverUrl,
         rating: dto.rating,
+        userId,
       },
     });
   }
@@ -187,7 +188,7 @@ export class ComicsService {
    * Os filtros combinam entre si (E lógico). Sem paginação: o acervo é
    * pessoal e cabe em memória.
    */
-  async findAll(query?: ListComicsQueryDto) {
+  async findAll(query: ListComicsQueryDto | undefined, userId: string) {
     const search =
       typeof query?.search === 'string' ? query.search.trim() : '';
     const status =
@@ -285,6 +286,7 @@ export class ComicsService {
 
     return this.prisma.comic.findMany({
       where: {
+        userId,
         ...(search.length > 0
           ? { title: { contains: search, mode: 'insensitive' } }
           : {}),
@@ -301,9 +303,9 @@ export class ComicsService {
     });
   }
 
-  async findOne(id: string) {
-    const comic = await this.prisma.comic.findUnique({
-      where: { id },
+  async findOne(id: string, userId: string) {
+    const comic = await this.prisma.comic.findFirst({
+      where: { id, userId },
       include: COMIC_INCLUDE,
     });
 
@@ -314,8 +316,8 @@ export class ComicsService {
     return comic;
   }
 
-  async update(id: string, dto: UpdateComicDto) {
-    await this.findOne(id);
+  async update(id: string, dto: UpdateComicDto, userId: string) {
+    await this.findOne(id, userId);
 
     if (dto.title !== undefined) {
       if (typeof dto.title !== 'string' || dto.title.trim().length === 0) {
@@ -382,18 +384,13 @@ export class ComicsService {
     });
   }
 
-  async remove(id: string) {
-    try {
-      await this.prisma.comic.delete({ where: { id } });
-    } catch (error: unknown) {
-      if (
-        error instanceof Error &&
-        'code' in error &&
-        (error as { code: string }).code === 'P2025'
-      ) {
-        throw new NotFoundException(`Comic with id "${id}" not found`);
-      }
-      throw error;
+  async remove(id: string, userId: string) {
+    const deleted = await this.prisma.comic.deleteMany({
+      where: { id, userId },
+    });
+
+    if (deleted.count === 0) {
+      throw new NotFoundException(`Comic with id "${id}" not found`);
     }
   }
 }

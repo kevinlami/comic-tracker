@@ -12,7 +12,7 @@ import { UpdateSiteDto } from './dto/update-site.dto';
 export class SitesService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async create(dto: CreateSiteDto) {
+  async create(dto: CreateSiteDto, userId: string) {
     if (!dto || typeof dto.name !== 'string' || dto.name.trim().length === 0) {
       throw new BadRequestException('name is required and must not be empty');
     }
@@ -36,6 +36,7 @@ export class SitesService {
           name: dto.name.trim(),
           baseUrl: dto.baseUrl.trim(),
           isActive: dto.isActive,
+          userId,
         },
       });
     } catch (error: unknown) {
@@ -50,16 +51,17 @@ export class SitesService {
     }
   }
 
-  async findAll() {
+  async findAll(userId: string) {
     return this.prisma.site.findMany({
+      where: { userId },
       orderBy: {
         name: 'asc',
       },
     });
   }
 
-  async findOne(id: string) {
-    const site = await this.prisma.site.findUnique({ where: { id } });
+  async findOne(id: string, userId: string) {
+    const site = await this.prisma.site.findFirst({ where: { id, userId } });
 
     if (!site) {
       throw new NotFoundException(`Site with id "${id}" not found`);
@@ -68,8 +70,8 @@ export class SitesService {
     return site;
   }
 
-  async update(id: string, dto: UpdateSiteDto) {
-    await this.findOne(id);
+  async update(id: string, dto: UpdateSiteDto, userId: string) {
+    await this.findOne(id, userId);
 
     if (dto.name !== undefined) {
       if (typeof dto.name !== 'string' || dto.name.trim().length === 0) {
@@ -118,18 +120,13 @@ export class SitesService {
     }
   }
 
-  async remove(id: string) {
-    try {
-      await this.prisma.site.delete({ where: { id } });
-    } catch (error: unknown) {
-      if (
-        error instanceof Error &&
-        'code' in error &&
-        (error as { code: string }).code === 'P2025'
-      ) {
-        throw new NotFoundException(`Site with id "${id}" not found`);
-      }
-      throw error;
+  async remove(id: string, userId: string) {
+    const deleted = await this.prisma.site.deleteMany({
+      where: { id, userId },
+    });
+
+    if (deleted.count === 0) {
+      throw new NotFoundException(`Site with id "${id}" not found`);
     }
   }
 }

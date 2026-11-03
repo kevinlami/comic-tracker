@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { createSiteAction } from "@/app/sites/actions";
+import { createSiteAction } from "@/app/(app)/sites/actions";
 import { SiteForm } from "@/components/sites/site-form";
 import { ArrowBackIcon, GlobeIcon } from "@/components/icons";
 

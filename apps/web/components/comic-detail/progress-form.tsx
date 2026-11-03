@@ -5,7 +5,7 @@ import type { Comic, ReadingStatus } from "@/types/comic";
 import {
   saveProgressAction,
   type FormActionState,
-} from "@/app/comics/[id]/actions";
+} from "@/app/(app)/comics/[id]/actions";
 import { READING_STATUS_LABEL } from "@/components/dashboard/status-display";
 import { RatingField } from "@/components/rating/rating-field";
 import {

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { shutdownProject } from "@/app/actions";
+import { shutdownProject } from "@/app/(app)/actions";
 
 /**
  * Botão "Sair": encerra o projeto local (API, Web e PostgreSQL).

@@ -13,15 +13,15 @@ describe('ComicSitesService', () => {
     comicSite: {
       create: jest.Mock;
       findMany: jest.Mock;
-      findUnique: jest.Mock;
+      findFirst: jest.Mock;
       update: jest.Mock;
-      delete: jest.Mock;
+      deleteMany: jest.Mock;
     };
     comic: {
-      findUnique: jest.Mock;
+      findFirst: jest.Mock;
     };
     site: {
-      findUnique: jest.Mock;
+      findFirst: jest.Mock;
     };
   };
 
@@ -61,15 +61,15 @@ describe('ComicSitesService', () => {
       comicSite: {
         create: jest.fn(),
         findMany: jest.fn(),
-        findUnique: jest.fn(),
+        findFirst: jest.fn(),
         update: jest.fn(),
-        delete: jest.fn(),
+        deleteMany: jest.fn(),
       },
       comic: {
-        findUnique: jest.fn(),
+        findFirst: jest.fn(),
       },
       site: {
-        findUnique: jest.fn(),
+        findFirst: jest.fn(),
       },
     };
 
@@ -89,8 +89,8 @@ describe('ComicSitesService', () => {
 
   describe('create', () => {
     beforeEach(() => {
-      prisma.comic.findUnique.mockResolvedValue(existingComic);
-      prisma.site.findUnique.mockResolvedValue(existingSite);
+      prisma.comic.findFirst.mockResolvedValue(existingComic);
+      prisma.site.findFirst.mockResolvedValue(existingSite);
     });
 
     it('should create a ComicSite correctly', async () => {
@@ -102,7 +102,7 @@ describe('ComicSitesService', () => {
         url: 'https://mangaplus.shueisha.co.jp/solo-leveling',
       };
 
-      const result = await service.create(dto);
+      const result = await service.create(dto, 'user-1');
 
       expect(prisma.comicSite.create).toHaveBeenCalledWith({
         data: {
@@ -122,7 +122,7 @@ describe('ComicSitesService', () => {
         comicId: 'comic-1',
         siteId: 'site-1',
         url: '  https://example.com  ',
-      });
+      }, 'user-1');
 
       expect(prisma.comicSite.create).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -133,7 +133,7 @@ describe('ComicSitesService', () => {
 
     it('should throw BadRequestException when dto is undefined', async () => {
       try {
-        await service.create(undefined as unknown as { comicId: string; siteId: string; url: string });
+        await service.create(undefined as unknown as { comicId: string; siteId: string; url: string }, 'user-1');
         expect(true).toBe(false);
       } catch (error) {
         expect(error).toBeInstanceOf(BadRequestException);
@@ -142,7 +142,7 @@ describe('ComicSitesService', () => {
 
     it('should throw BadRequestException when comicId is empty', async () => {
       try {
-        await service.create({ comicId: '', siteId: 'site-1', url: 'https://example.com' });
+        await service.create({ comicId: '', siteId: 'site-1', url: 'https://example.com' }, 'user-1');
         expect(true).toBe(false);
       } catch (error) {
         expect(error).toBeInstanceOf(BadRequestException);
@@ -151,7 +151,7 @@ describe('ComicSitesService', () => {
 
     it('should throw BadRequestException when siteId is empty', async () => {
       try {
-        await service.create({ comicId: 'comic-1', siteId: '', url: 'https://example.com' });
+        await service.create({ comicId: 'comic-1', siteId: '', url: 'https://example.com' }, 'user-1');
         expect(true).toBe(false);
       } catch (error) {
         expect(error).toBeInstanceOf(BadRequestException);
@@ -160,7 +160,7 @@ describe('ComicSitesService', () => {
 
     it('should throw BadRequestException when url is empty', async () => {
       try {
-        await service.create({ comicId: 'comic-1', siteId: 'site-1', url: '' });
+        await service.create({ comicId: 'comic-1', siteId: 'site-1', url: '' }, 'user-1');
         expect(true).toBe(false);
       } catch (error) {
         expect(error).toBeInstanceOf(BadRequestException);
@@ -168,14 +168,14 @@ describe('ComicSitesService', () => {
     });
 
     it('should throw NotFoundException when comic does not exist', async () => {
-      prisma.comic.findUnique.mockResolvedValue(null);
+      prisma.comic.findFirst.mockResolvedValue(null);
 
       try {
         await service.create({
           comicId: 'nonexistent',
           siteId: 'site-1',
           url: 'https://example.com',
-        });
+        }, 'user-1');
         expect(true).toBe(false);
       } catch (error) {
         expect(error).toBeInstanceOf(NotFoundException);
@@ -183,14 +183,14 @@ describe('ComicSitesService', () => {
     });
 
     it('should throw NotFoundException when site does not exist', async () => {
-      prisma.site.findUnique.mockResolvedValue(null);
+      prisma.site.findFirst.mockResolvedValue(null);
 
       try {
         await service.create({
           comicId: 'comic-1',
           siteId: 'nonexistent',
           url: 'https://example.com',
-        });
+        }, 'user-1');
         expect(true).toBe(false);
       } catch (error) {
         expect(error).toBeInstanceOf(NotFoundException);
@@ -211,7 +211,7 @@ describe('ComicSitesService', () => {
           comicId: 'comic-1',
           siteId: 'site-1',
           url: 'https://example.com',
-        });
+        }, 'user-1');
         expect(true).toBe(false);
       } catch (error) {
         expect(error).toBeInstanceOf(ConflictException);
@@ -231,7 +231,7 @@ describe('ComicSitesService', () => {
           comicId: 'comic-1',
           siteId: 'site-1',
           url: 'https://example.com',
-        });
+        }, 'user-1');
         expect(true).toBe(false);
       } catch (error) {
         expect(error).toBeInstanceOf(Error);
@@ -244,7 +244,7 @@ describe('ComicSitesService', () => {
     it('should return all ComicSites', async () => {
       prisma.comicSite.findMany.mockResolvedValue([existingComicSite]);
 
-      const result = await service.findAll();
+      const result = await service.findAll(undefined, 'user-1');
 
       expect(result).toEqual([existingComicSite]);
     });
@@ -252,10 +252,10 @@ describe('ComicSitesService', () => {
     it('should include comic (with reading progress) and site', async () => {
       prisma.comicSite.findMany.mockResolvedValue([existingComicSite]);
 
-      await service.findAll();
+      await service.findAll(undefined, 'user-1');
 
       expect(prisma.comicSite.findMany).toHaveBeenCalledWith({
-        where: undefined,
+        where: { comic: { userId: 'user-1' } },
         include: { comic: { include: { readingProgress: true } }, site: true },
       });
     });
@@ -263,59 +263,59 @@ describe('ComicSitesService', () => {
     it('should return empty array when no ComicSites exist', async () => {
       prisma.comicSite.findMany.mockResolvedValue([]);
 
-      const result = await service.findAll();
+      const result = await service.findAll(undefined, 'user-1');
 
       expect(result).toEqual([]);
     });
 
     it('should filter by siteId when informed', async () => {
-      prisma.site.findUnique.mockResolvedValue(existingSite);
+      prisma.site.findFirst.mockResolvedValue(existingSite);
       prisma.comicSite.findMany.mockResolvedValue([existingComicSite]);
 
-      const result = await service.findAll('site-1');
+      const result = await service.findAll('site-1', 'user-1');
 
-      expect(prisma.site.findUnique).toHaveBeenCalledWith({
-        where: { id: 'site-1' },
+      expect(prisma.site.findFirst).toHaveBeenCalledWith({
+        where: { id: 'site-1', userId: 'user-1' },
       });
       expect(prisma.comicSite.findMany).toHaveBeenCalledWith({
-        where: { siteId: 'site-1' },
+        where: { comic: { userId: 'user-1' }, siteId: 'site-1' },
         include: { comic: { include: { readingProgress: true } }, site: true },
       });
       expect(result).toEqual([existingComicSite]);
     });
 
     it('should trim siteId before filtering', async () => {
-      prisma.site.findUnique.mockResolvedValue(existingSite);
+      prisma.site.findFirst.mockResolvedValue(existingSite);
       prisma.comicSite.findMany.mockResolvedValue([]);
 
-      await service.findAll('  site-1  ');
+      await service.findAll('  site-1  ', 'user-1');
 
-      expect(prisma.site.findUnique).toHaveBeenCalledWith({
-        where: { id: 'site-1' },
+      expect(prisma.site.findFirst).toHaveBeenCalledWith({
+        where: { id: 'site-1', userId: 'user-1' },
       });
       expect(prisma.comicSite.findMany).toHaveBeenCalledWith({
-        where: { siteId: 'site-1' },
+        where: { comic: { userId: 'user-1' }, siteId: 'site-1' },
         include: { comic: { include: { readingProgress: true } }, site: true },
       });
     });
 
     it('should throw BadRequestException when siteId is empty', async () => {
       try {
-        await service.findAll('   ');
+        await service.findAll('   ', 'user-1');
         expect(true).toBe(false);
       } catch (error) {
         expect(error).toBeInstanceOf(BadRequestException);
       }
 
-      expect(prisma.site.findUnique).not.toHaveBeenCalled();
+      expect(prisma.site.findFirst).not.toHaveBeenCalled();
       expect(prisma.comicSite.findMany).not.toHaveBeenCalled();
     });
 
     it('should throw NotFoundException when the site does not exist', async () => {
-      prisma.site.findUnique.mockResolvedValue(null);
+      prisma.site.findFirst.mockResolvedValue(null);
 
       try {
-        await service.findAll('nonexistent');
+        await service.findAll('nonexistent', 'user-1');
         expect(true).toBe(false);
       } catch (error) {
         expect(error).toBeInstanceOf(NotFoundException);
@@ -330,22 +330,22 @@ describe('ComicSitesService', () => {
 
   describe('findOne', () => {
     it('should return a ComicSite when found', async () => {
-      prisma.comicSite.findUnique.mockResolvedValue(existingComicSite);
+      prisma.comicSite.findFirst.mockResolvedValue(existingComicSite);
 
-      const result = await service.findOne('cs-1');
+      const result = await service.findOne('cs-1', 'user-1');
 
-      expect(prisma.comicSite.findUnique).toHaveBeenCalledWith({
-        where: { id: 'cs-1' },
+      expect(prisma.comicSite.findFirst).toHaveBeenCalledWith({
+        where: { id: 'cs-1', comic: { userId: 'user-1' } },
         include: { comic: true, site: true },
       });
       expect(result).toEqual(existingComicSite);
     });
 
     it('should throw NotFoundException when ComicSite is not found', async () => {
-      prisma.comicSite.findUnique.mockResolvedValue(null);
+      prisma.comicSite.findFirst.mockResolvedValue(null);
 
       try {
-        await service.findOne('nonexistent');
+        await service.findOne('nonexistent', 'user-1');
         expect(true).toBe(false);
       } catch (error) {
         expect(error).toBeInstanceOf(NotFoundException);
@@ -355,14 +355,14 @@ describe('ComicSitesService', () => {
 
   describe('update', () => {
     beforeEach(() => {
-      prisma.comicSite.findUnique.mockResolvedValue(existingComicSite);
+      prisma.comicSite.findFirst.mockResolvedValue(existingComicSite);
     });
 
     it('should update only url', async () => {
       const updated = { ...existingComicSite, url: 'https://new-url.com' };
       prisma.comicSite.update.mockResolvedValue(updated);
 
-      const result = await service.update('cs-1', { url: 'https://new-url.com' });
+      const result = await service.update('cs-1', { url: 'https://new-url.com' }, 'user-1');
 
       expect(prisma.comicSite.update).toHaveBeenCalledWith({
         where: { id: 'cs-1' },
@@ -374,31 +374,31 @@ describe('ComicSitesService', () => {
 
     it('should update comicId and verify new comic exists', async () => {
       const newComic = { ...existingComic, id: 'comic-2', title: 'One Piece' };
-      prisma.comic.findUnique.mockResolvedValue(newComic);
+      prisma.comic.findFirst.mockResolvedValue(newComic);
       const updated = { ...existingComicSite, comicId: 'comic-2', comic: newComic };
       prisma.comicSite.update.mockResolvedValue(updated);
 
-      const result = await service.update('cs-1', { comicId: 'comic-2' });
+      const result = await service.update('cs-1', { comicId: 'comic-2' }, 'user-1');
 
-      expect(prisma.comic.findUnique).toHaveBeenCalledWith({ where: { id: 'comic-2' } });
+      expect(prisma.comic.findFirst).toHaveBeenCalledWith({ where: { id: 'comic-2', userId: 'user-1' } });
       expect(result).toEqual(updated);
     });
 
     it('should update siteId and verify new site exists', async () => {
       const newSite = { ...existingSite, id: 'site-2', name: 'Viz' };
-      prisma.site.findUnique.mockResolvedValue(newSite);
+      prisma.site.findFirst.mockResolvedValue(newSite);
       const updated = { ...existingComicSite, siteId: 'site-2', site: newSite };
       prisma.comicSite.update.mockResolvedValue(updated);
 
-      const result = await service.update('cs-1', { siteId: 'site-2' });
+      const result = await service.update('cs-1', { siteId: 'site-2' }, 'user-1');
 
-      expect(prisma.site.findUnique).toHaveBeenCalledWith({ where: { id: 'site-2' } });
+      expect(prisma.site.findFirst).toHaveBeenCalledWith({ where: { id: 'site-2', userId: 'user-1' } });
       expect(result).toEqual(updated);
     });
 
     it('should update multiple fields at once', async () => {
       const newSite = { ...existingSite, id: 'site-2', name: 'Viz' };
-      prisma.site.findUnique.mockResolvedValue(newSite);
+      prisma.site.findFirst.mockResolvedValue(newSite);
       const updated = {
         ...existingComicSite,
         url: 'https://new-url.com',
@@ -410,7 +410,7 @@ describe('ComicSitesService', () => {
       const result = await service.update('cs-1', {
         url: 'https://new-url.com',
         siteId: 'site-2',
-      });
+      }, 'user-1');
 
       expect(prisma.comicSite.update).toHaveBeenCalledWith({
         where: { id: 'cs-1' },
@@ -423,17 +423,17 @@ describe('ComicSitesService', () => {
     it('should not send omitted fields to prisma update', async () => {
       prisma.comicSite.update.mockResolvedValue(existingComicSite);
 
-      await service.update('cs-1', { url: 'https://new-url.com' });
+      await service.update('cs-1', { url: 'https://new-url.com' }, 'user-1');
 
       const callData = prisma.comicSite.update.mock.calls[0][0].data;
       expect(Object.keys(callData)).toEqual(['url']);
     });
 
     it('should throw NotFoundException when ComicSite does not exist', async () => {
-      prisma.comicSite.findUnique.mockResolvedValue(null);
+      prisma.comicSite.findFirst.mockResolvedValue(null);
 
       try {
-        await service.update('nonexistent', { url: 'https://example.com' });
+        await service.update('nonexistent', { url: 'https://example.com' }, 'user-1');
         expect(true).toBe(false);
       } catch (error) {
         expect(error).toBeInstanceOf(NotFoundException);
@@ -441,10 +441,10 @@ describe('ComicSitesService', () => {
     });
 
     it('should throw NotFoundException when new comic does not exist', async () => {
-      prisma.comic.findUnique.mockResolvedValue(null);
+      prisma.comic.findFirst.mockResolvedValue(null);
 
       try {
-        await service.update('cs-1', { comicId: 'nonexistent' });
+        await service.update('cs-1', { comicId: 'nonexistent' }, 'user-1');
         expect(true).toBe(false);
       } catch (error) {
         expect(error).toBeInstanceOf(NotFoundException);
@@ -452,10 +452,10 @@ describe('ComicSitesService', () => {
     });
 
     it('should throw NotFoundException when new site does not exist', async () => {
-      prisma.site.findUnique.mockResolvedValue(null);
+      prisma.site.findFirst.mockResolvedValue(null);
 
       try {
-        await service.update('cs-1', { siteId: 'nonexistent' });
+        await service.update('cs-1', { siteId: 'nonexistent' }, 'user-1');
         expect(true).toBe(false);
       } catch (error) {
         expect(error).toBeInstanceOf(NotFoundException);
@@ -464,7 +464,7 @@ describe('ComicSitesService', () => {
 
     it('should throw BadRequestException when url is empty', async () => {
       try {
-        await service.update('cs-1', { url: '' });
+        await service.update('cs-1', { url: '' }, 'user-1');
         expect(true).toBe(false);
       } catch (error) {
         expect(error).toBeInstanceOf(BadRequestException);
@@ -473,7 +473,7 @@ describe('ComicSitesService', () => {
 
     it('should throw BadRequestException when comicId is empty', async () => {
       try {
-        await service.update('cs-1', { comicId: '' });
+        await service.update('cs-1', { comicId: '' }, 'user-1');
         expect(true).toBe(false);
       } catch (error) {
         expect(error).toBeInstanceOf(BadRequestException);
@@ -482,7 +482,7 @@ describe('ComicSitesService', () => {
 
     it('should throw BadRequestException when siteId is empty', async () => {
       try {
-        await service.update('cs-1', { siteId: '' });
+        await service.update('cs-1', { siteId: '' }, 'user-1');
         expect(true).toBe(false);
       } catch (error) {
         expect(error).toBeInstanceOf(BadRequestException);
@@ -490,7 +490,7 @@ describe('ComicSitesService', () => {
     });
 
     it('should throw ConflictException for duplicate comicId+siteId', async () => {
-      prisma.comic.findUnique.mockResolvedValue({ ...existingComic, id: 'comic-2' });
+      prisma.comic.findFirst.mockResolvedValue({ ...existingComic, id: 'comic-2' });
       prisma.comicSite.update.mockRejectedValue(
         Object.assign(new Error('Unique constraint failed'), {
           code: 'P2002',
@@ -499,7 +499,7 @@ describe('ComicSitesService', () => {
       );
 
       try {
-        await service.update('cs-1', { comicId: 'comic-2' });
+        await service.update('cs-1', { comicId: 'comic-2' }, 'user-1');
         expect(true).toBe(false);
       } catch (error) {
         expect(error).toBeInstanceOf(ConflictException);
@@ -515,7 +515,7 @@ describe('ComicSitesService', () => {
       );
 
       try {
-        await service.update('cs-1', { url: 'https://example.com' });
+        await service.update('cs-1', { url: 'https://example.com' }, 'user-1');
         expect(true).toBe(false);
       } catch (error) {
         expect(error).toBeInstanceOf(Error);
@@ -526,37 +526,32 @@ describe('ComicSitesService', () => {
 
   describe('remove', () => {
     it('should delete an existing ComicSite', async () => {
-      prisma.comicSite.delete.mockResolvedValue(undefined);
+      prisma.comicSite.deleteMany.mockResolvedValue({ count: 1 });
 
-      await service.remove('cs-1');
+      await service.remove('cs-1', 'user-1');
 
-      expect(prisma.comicSite.delete).toHaveBeenCalledWith({
-        where: { id: 'cs-1' },
+      expect(prisma.comicSite.deleteMany).toHaveBeenCalledWith({
+        where: { id: 'cs-1', comic: { userId: 'user-1' } },
       });
     });
 
     it('should throw NotFoundException when ComicSite does not exist', async () => {
-      prisma.comicSite.delete.mockRejectedValue(
-        Object.assign(new Error('Record to delete does not exist'), {
-          code: 'P2025',
-          clientVersion: '7.0.0',
-        }),
-      );
+      prisma.comicSite.deleteMany.mockResolvedValue({ count: 0 });
 
       try {
-        await service.remove('nonexistent');
+        await service.remove('nonexistent', 'user-1');
         expect(true).toBe(false);
       } catch (error) {
         expect(error).toBeInstanceOf(NotFoundException);
       }
 
-      expect(prisma.comicSite.delete).toHaveBeenCalledWith({
-        where: { id: 'nonexistent' },
+      expect(prisma.comicSite.deleteMany).toHaveBeenCalledWith({
+        where: { id: 'nonexistent', comic: { userId: 'user-1' } },
       });
     });
 
     it('should rethrow non-P2025 errors', async () => {
-      prisma.comicSite.delete.mockRejectedValue(
+      prisma.comicSite.deleteMany.mockRejectedValue(
         Object.assign(new Error('Connection refused'), {
           code: 'P1001',
           clientVersion: '7.0.0',
@@ -564,7 +559,7 @@ describe('ComicSitesService', () => {
       );
 
       try {
-        await service.remove('cs-1');
+        await service.remove('cs-1', 'user-1');
         expect(true).toBe(false);
       } catch (error) {
         expect(error).toBeInstanceOf(Error);

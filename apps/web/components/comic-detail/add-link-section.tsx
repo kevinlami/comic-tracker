@@ -12,7 +12,7 @@ import type { Site } from "@/types/comic";
 import {
   addComicSiteAction,
   type FormActionState,
-} from "@/app/comics/[id]/actions";
+} from "@/app/(app)/comics/[id]/actions";
 import {
   AddIcon,
   CheckCircleIcon,

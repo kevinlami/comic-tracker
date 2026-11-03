@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { cache } from "react";
 import { notFound } from "next/navigation";
-import { updateComicAction } from "@/app/comics/actions";
+import { updateComicAction } from "@/app/(app)/comics/actions";
 import { ComicForm } from "@/components/comic-form/comic-form";
 import { ErrorState } from "@/components/dashboard/error-state";
 import { ArrowBackIcon, EditIcon } from "@/components/icons";

@@ -32,6 +32,18 @@ enum ReadingStatus {
   PLAN_TO_READ
 }
 
+model User {
+  id        String   @id @default(uuid())
+  email     String   @unique
+  name      String?
+  avatar    String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  comics Comic[]
+  sites  Site[]
+}
+
 model Comic {
   id                String            @id @default(uuid())
   title             String
@@ -44,23 +56,33 @@ model Comic {
   createdAt         DateTime          @default(now())
   updatedAt         DateTime          @updatedAt
 
+  /** Dono do registro; `null` para registros ainda não adotados. */
+  userId            String?
+  user              User?             @relation(fields: [userId], references: [id], onDelete: SetNull)
+
   sites             ComicSite[]
   readingProgress   ReadingProgress?
 
   @@index([title])
+  @@index([userId])
 }
 
 model Site {
-  id          String      @id @default(uuid())
-  name        String
-  baseUrl     String
-  isActive    Boolean     @default(true)
-  createdAt   DateTime    @default(now())
-  updatedAt   DateTime    @updatedAt
+  id        String      @id @default(uuid())
+  name      String
+  baseUrl   String
+  isActive  Boolean     @default(true)
+  createdAt DateTime    @default(now())
+  updatedAt DateTime    @updatedAt
 
-  comics      ComicSite[]
+  /** Dono do registro; `null` para registros ainda não adotados. */
+  userId    String?
+  user      User?       @relation(fields: [userId], references: [id], onDelete: SetNull)
 
-  @@unique([name])
+  comics    ComicSite[]
+
+  @@unique([userId, name])
+  @@index([userId])
 }
 
 model ComicSite {

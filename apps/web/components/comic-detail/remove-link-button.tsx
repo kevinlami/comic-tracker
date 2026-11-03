@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { removeComicSiteAction } from "@/app/comics/[id]/actions";
+import { removeComicSiteAction } from "@/app/(app)/comics/[id]/actions";
 import { TrashIcon } from "@/components/icons";
 
 /** Remove um vínculo site↔quadrinho; erros ficam visíveis ao lado do botão. */

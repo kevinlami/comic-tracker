@@ -3,6 +3,8 @@ import { SitesController } from './sites.controller';
 import { SitesService } from './sites.service';
 import { CreateSiteDto } from './dto/create-site.dto';
 
+const USER = { id: 'user-1', email: 'user@example.com', name: null, avatar: null };
+
 describe('SitesController', () => {
   let controller: SitesController;
   let service: {
@@ -53,9 +55,9 @@ describe('SitesController', () => {
 
       service.create.mockResolvedValue(expected);
 
-      const result = await controller.create(dto);
+      const result = await controller.create(dto, USER);
 
-      expect(service.create).toHaveBeenCalledWith(dto);
+      expect(service.create).toHaveBeenCalledWith(dto, 'user-1');
       expect(result).toEqual(expected);
     });
 
@@ -73,9 +75,9 @@ describe('SitesController', () => {
         isActive: dto.isActive,
       });
 
-      await controller.create(dto);
+      await controller.create(dto, USER);
 
-      expect(service.create).toHaveBeenCalledWith(dto);
+      expect(service.create).toHaveBeenCalledWith(dto, 'user-1');
     });
   });
 
@@ -87,7 +89,7 @@ describe('SitesController', () => {
       ];
       service.findAll.mockResolvedValue(sites);
 
-      const result = await controller.findAll();
+      const result = await controller.findAll(USER);
 
       expect(result).toEqual(sites);
     });
@@ -95,7 +97,7 @@ describe('SitesController', () => {
     it('should return empty array when no sites', async () => {
       service.findAll.mockResolvedValue([]);
 
-      const result = await controller.findAll();
+      const result = await controller.findAll(USER);
 
       expect(result).toEqual([]);
     });
@@ -114,16 +116,16 @@ describe('SitesController', () => {
 
       service.findOne.mockResolvedValue(site);
 
-      const result = await controller.findOne('uuid-1');
+      const result = await controller.findOne('uuid-1', USER);
 
-      expect(service.findOne).toHaveBeenCalledWith('uuid-1');
+      expect(service.findOne).toHaveBeenCalledWith('uuid-1', 'user-1');
       expect(result).toEqual(site);
     });
 
     it('should propagate NotFoundException from service', async () => {
       service.findOne.mockRejectedValue(new Error('Not found'));
 
-      await expect(controller.findOne('nonexistent')).rejects.toThrow('Not found');
+      await expect(controller.findOne('nonexistent', USER)).rejects.toThrow('Not found');
     });
   });
 
@@ -141,9 +143,9 @@ describe('SitesController', () => {
 
       service.update.mockResolvedValue(updated);
 
-      const result = await controller.update('uuid-1', dto);
+      const result = await controller.update('uuid-1', dto, USER);
 
-      expect(service.update).toHaveBeenCalledWith('uuid-1', dto);
+      expect(service.update).toHaveBeenCalledWith('uuid-1', dto, 'user-1');
       expect(result).toEqual(updated);
     });
 
@@ -151,7 +153,7 @@ describe('SitesController', () => {
       service.update.mockRejectedValue(new Error('Not found'));
 
       await expect(
-        controller.update('nonexistent', { name: 'Test' }),
+        controller.update('nonexistent', { name: 'Test' }, USER),
       ).rejects.toThrow('Not found');
     });
 
@@ -159,7 +161,7 @@ describe('SitesController', () => {
       service.update.mockRejectedValue(new Error('Conflict'));
 
       await expect(
-        controller.update('uuid-1', { name: 'Existing' }),
+        controller.update('uuid-1', { name: 'Existing' }, USER),
       ).rejects.toThrow('Conflict');
     });
   });
@@ -168,24 +170,24 @@ describe('SitesController', () => {
     it('should delete a site and return void', async () => {
       service.remove.mockResolvedValue(undefined);
 
-      const result = await controller.remove('uuid-1');
+      const result = await controller.remove('uuid-1', USER);
 
-      expect(service.remove).toHaveBeenCalledWith('uuid-1');
+      expect(service.remove).toHaveBeenCalledWith('uuid-1', 'user-1');
       expect(result).toBeUndefined();
     });
 
     it('should call service with correct id', async () => {
       service.remove.mockResolvedValue(undefined);
 
-      await controller.remove('my-site-id');
+      await controller.remove('my-site-id', USER);
 
-      expect(service.remove).toHaveBeenCalledWith('my-site-id');
+      expect(service.remove).toHaveBeenCalledWith('my-site-id', 'user-1');
     });
 
     it('should propagate NotFoundException from service', async () => {
       service.remove.mockRejectedValue(new Error('Not found'));
 
-      await expect(controller.remove('nonexistent')).rejects.toThrow('Not found');
+      await expect(controller.remove('nonexistent', USER)).rejects.toThrow('Not found');
     });
   });
 });

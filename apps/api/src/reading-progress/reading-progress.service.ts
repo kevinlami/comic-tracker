@@ -116,9 +116,10 @@ export class ReadingProgressService {
   private async assertComicSiteBelongsToComic(
     comicSiteId: string,
     comicId: string,
+    userId: string,
   ): Promise<void> {
-    const comicSite = await this.prisma.comicSite.findUnique({
-      where: { id: comicSiteId },
+    const comicSite = await this.prisma.comicSite.findFirst({
+      where: { id: comicSiteId, comic: { userId } },
     });
     if (!comicSite) {
       throw new NotFoundException(`ComicSite with id "${comicSiteId}" not found`);
@@ -207,11 +208,14 @@ export class ReadingProgressService {
 
   /**
    * Site atual do progresso: destino da URL quando o PATCH não envia
-   * `comicSiteId`.
+   * `comicSiteId`. Escopado ao usuário: o quadrinho pertence ao dono.
    */
-  private async resolveCurrentComicSiteId(comicId: string): Promise<string | null> {
-    const progress = await this.prisma.readingProgress.findUnique({
-      where: { comicId },
+  private async resolveCurrentComicSiteId(
+    comicId: string,
+    userId: string,
+  ): Promise<string | null> {
+    const progress = await this.prisma.readingProgress.findFirst({
+      where: { comicId, comic: { userId } },
       select: { comicSiteId: true },
     });
     return progress?.comicSiteId ?? null;
@@ -295,7 +299,7 @@ export class ReadingProgressService {
     return data;
   }
 
-  async create(dto: CreateReadingProgressDto) {
+  async create(dto: CreateReadingProgressDto, userId: string) {
     if (!dto || typeof dto.comicId !== 'string' || dto.comicId.trim().length === 0) {
       throw new BadRequestException('comicId is required and must not be empty');
     }
@@ -303,15 +307,15 @@ export class ReadingProgressService {
     this.validateChapterFields(dto);
     validateReadingStatus(dto.status);
 
-    const comic = await this.prisma.comic.findUnique({
-      where: { id: dto.comicId },
+    const comic = await this.prisma.comic.findFirst({
+      where: { id: dto.comicId, userId },
     });
     if (!comic) {
       throw new NotFoundException(`Comic with id "${dto.comicId}" not found`);
     }
 
     if (dto.comicSiteId !== undefined && dto.comicSiteId !== null) {
-      await this.assertComicSiteBelongsToComic(dto.comicSiteId, dto.comicId);
+      await this.assertComicSiteBelongsToComic(dto.comicSiteId, dto.comicId, userId);
     }
 
     const urlTarget = this.resolveChapterUrlTarget(
@@ -343,7 +347,7 @@ export class ReadingProgressService {
    *
    * `status` filtra pelo status de leitura quando informado.
    */
-  async findAll(status?: string) {
+  async findAll(status: string | undefined, userId: string) {
     const normalizedStatus =
       typeof status === 'string' && status.trim().length > 0
         ? status.trim()
@@ -352,18 +356,20 @@ export class ReadingProgressService {
     validateReadingStatus(normalizedStatus);
 
     return this.prisma.readingProgress.findMany({
-      where:
-        normalizedStatus !== undefined
+      where: {
+        comic: { userId },
+        ...(normalizedStatus !== undefined
           ? { status: normalizedStatus as ReadingStatus }
-          : undefined,
+          : {}),
+      },
       orderBy: { lastReadAt: { sort: 'desc', nulls: 'last' } },
       include: PROGRESS_INCLUDE,
     });
   }
 
-  async findOneByComicId(comicId: string) {
-    const readingProgress = await this.prisma.readingProgress.findUnique({
-      where: { comicId },
+  async findOneByComicId(comicId: string, userId: string) {
+    const readingProgress = await this.prisma.readingProgress.findFirst({
+      where: { comicId, comic: { userId } },
       include: PROGRESS_INCLUDE,
     });
 
@@ -376,14 +382,14 @@ export class ReadingProgressService {
     return readingProgress;
   }
 
-  async update(comicId: string, dto: UpdateReadingProgressDto) {
-    const existing = await this.findOneByComicId(comicId);
+  async update(comicId: string, dto: UpdateReadingProgressDto, userId: string) {
+    const existing = await this.findOneByComicId(comicId, userId);
 
     this.validateChapterFields(dto);
     validateReadingStatus(dto.status);
 
     if (dto.comicSiteId !== undefined && dto.comicSiteId !== null) {
-      await this.assertComicSiteBelongsToComic(dto.comicSiteId, comicId);
+      await this.assertComicSiteBelongsToComic(dto.comicSiteId, comicId, userId);
     }
 
     const urlTarget = this.resolveChapterUrlTarget(
@@ -395,7 +401,7 @@ export class ReadingProgressService {
     try {
       return await this.persistProgress(urlTarget, (client) =>
         client.readingProgress.update({
-          where: { comicId },
+          where: { comicId, comic: { userId } },
           data: this.buildUpdateData(dto),
           include: PROGRESS_INCLUDE,
         }),
@@ -418,7 +424,7 @@ export class ReadingProgressService {
    * uma única requisição para registrar a última leitura, sem risco de
    * 409 quando duas chamadas chegam ao mesmo tempo.
    */
-  async upsert(comicId: string, dto: UpdateReadingProgressDto) {
+  async upsert(comicId: string, dto: UpdateReadingProgressDto, userId: string) {
     if (typeof comicId !== 'string' || comicId.trim().length === 0) {
       throw new BadRequestException('comicId is required and must not be empty');
     }
@@ -426,29 +432,29 @@ export class ReadingProgressService {
     this.validateChapterFields(dto);
     validateReadingStatus(dto.status);
 
-    const comic = await this.prisma.comic.findUnique({
-      where: { id: comicId },
+    const comic = await this.prisma.comic.findFirst({
+      where: { id: comicId, userId },
     });
     if (!comic) {
       throw new NotFoundException(`Comic with id "${comicId}" not found`);
     }
 
     if (dto.comicSiteId !== undefined && dto.comicSiteId !== null) {
-      await this.assertComicSiteBelongsToComic(dto.comicSiteId, comicId);
+      await this.assertComicSiteBelongsToComic(dto.comicSiteId, comicId, userId);
     }
 
     const urlTarget = this.resolveChapterUrlTarget(
       this.normalizeChapterUrl(dto),
       dto.comicSiteId,
       dto.comicSiteId === undefined && dto.currentChapterUrl !== undefined
-        ? await this.resolveCurrentComicSiteId(comicId)
+        ? await this.resolveCurrentComicSiteId(comicId, userId)
         : null,
     );
 
     try {
       return await this.persistProgress(urlTarget, (client) =>
         client.readingProgress.upsert({
-          where: { comicId },
+          where: { comicId, comic: { userId } },
           create: this.buildCreateData(comicId, dto),
           update: this.buildUpdateData(dto),
           include: PROGRESS_INCLUDE,
@@ -464,20 +470,15 @@ export class ReadingProgressService {
     }
   }
 
-  async remove(comicId: string) {
-    try {
-      await this.prisma.readingProgress.delete({ where: { comicId } });
-    } catch (error: unknown) {
-      if (
-        error instanceof Error &&
-        'code' in error &&
-        (error as { code: string }).code === 'P2025'
-      ) {
-        throw new NotFoundException(
-          `ReadingProgress for comic with id "${comicId}" not found`,
-        );
-      }
-      throw error;
+  async remove(comicId: string, userId: string) {
+    const deleted = await this.prisma.readingProgress.deleteMany({
+      where: { comicId, comic: { userId } },
+    });
+
+    if (deleted.count === 0) {
+      throw new NotFoundException(
+        `ReadingProgress for comic with id "${comicId}" not found`,
+      );
     }
   }
 }

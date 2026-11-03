@@ -4,7 +4,7 @@ import { useActionState, useState, type MouseEvent } from "react";
 import {
   deleteSiteAction,
   type FormActionState,
-} from "@/app/sites/actions";
+} from "@/app/(app)/sites/actions";
 import { TrashIcon } from "@/components/icons";
 
 const CONFIRM_WINDOW_MS = 4000;

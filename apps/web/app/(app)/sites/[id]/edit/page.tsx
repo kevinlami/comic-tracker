@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { cache } from "react";
 import { notFound } from "next/navigation";
-import { updateSiteAction } from "@/app/sites/actions";
+import { updateSiteAction } from "@/app/(app)/sites/actions";
 import { SiteForm } from "@/components/sites/site-form";
 import { ErrorState } from "@/components/dashboard/error-state";
 import { ArrowBackIcon, EditIcon } from "@/components/icons";

@@ -3,6 +3,8 @@ import { ComicsService } from './comics.service';
 import { CreateComicDto } from './dto/create-comic.dto';
 import { UpdateComicDto } from './dto/update-comic.dto';
 import { ListComicsQueryDto } from './dto/list-comics.query.dto';
+import { CurrentUser } from '../auth/current-user.decorator';
+import type { RequestUser } from '../auth/request-user';
 
 @Controller('comics')
 export class ComicsController {
@@ -10,28 +12,32 @@ export class ComicsController {
 
   @Post()
   @HttpCode(HttpStatus.CREATED)
-  create(@Body() dto: CreateComicDto) {
-    return this.comicsService.create(dto);
+  create(@Body() dto: CreateComicDto, @CurrentUser() user: RequestUser) {
+    return this.comicsService.create(dto, user.id);
   }
 
   @Get()
-  findAll(@Query() query: ListComicsQueryDto) {
-    return this.comicsService.findAll(query);
+  findAll(@Query() query: ListComicsQueryDto, @CurrentUser() user: RequestUser) {
+    return this.comicsService.findAll(query, user.id);
   }
 
   @Get(':id')
-  findOne(@Param('id') id: string) {
-    return this.comicsService.findOne(id);
+  findOne(@Param('id') id: string, @CurrentUser() user: RequestUser) {
+    return this.comicsService.findOne(id, user.id);
   }
 
   @Patch(':id')
-  update(@Param('id') id: string, @Body() dto: UpdateComicDto) {
-    return this.comicsService.update(id, dto);
+  update(
+    @Param('id') id: string,
+    @Body() dto: UpdateComicDto,
+    @CurrentUser() user: RequestUser,
+  ) {
+    return this.comicsService.update(id, dto, user.id);
   }
 
   @Delete(':id')
   @HttpCode(HttpStatus.NO_CONTENT)
-  remove(@Param('id') id: string) {
-    return this.comicsService.remove(id);
+  remove(@Param('id') id: string, @CurrentUser() user: RequestUser) {
+    return this.comicsService.remove(id, user.id);
   }
 }

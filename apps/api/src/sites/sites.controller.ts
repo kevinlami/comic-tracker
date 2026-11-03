@@ -12,6 +12,8 @@ import {
 import { SitesService } from './sites.service';
 import { CreateSiteDto } from './dto/create-site.dto';
 import { UpdateSiteDto } from './dto/update-site.dto';
+import { CurrentUser } from '../auth/current-user.decorator';
+import type { RequestUser } from '../auth/request-user';
 
 @Controller('sites')
 export class SitesController {
@@ -19,28 +21,32 @@ export class SitesController {
 
   @Post()
   @HttpCode(HttpStatus.CREATED)
-  create(@Body() dto: CreateSiteDto) {
-    return this.sitesService.create(dto);
+  create(@Body() dto: CreateSiteDto, @CurrentUser() user: RequestUser) {
+    return this.sitesService.create(dto, user.id);
   }
 
   @Get()
-  findAll() {
-    return this.sitesService.findAll();
+  findAll(@CurrentUser() user: RequestUser) {
+    return this.sitesService.findAll(user.id);
   }
 
   @Get(':id')
-  findOne(@Param('id') id: string) {
-    return this.sitesService.findOne(id);
+  findOne(@Param('id') id: string, @CurrentUser() user: RequestUser) {
+    return this.sitesService.findOne(id, user.id);
   }
 
   @Patch(':id')
-  update(@Param('id') id: string, @Body() dto: UpdateSiteDto) {
-    return this.sitesService.update(id, dto);
+  update(
+    @Param('id') id: string,
+    @Body() dto: UpdateSiteDto,
+    @CurrentUser() user: RequestUser,
+  ) {
+    return this.sitesService.update(id, dto, user.id);
   }
 
   @Delete(':id')
   @HttpCode(HttpStatus.NO_CONTENT)
-  remove(@Param('id') id: string) {
-    return this.sitesService.remove(id);
+  remove(@Param('id') id: string, @CurrentUser() user: RequestUser) {
+    return this.sitesService.remove(id, user.id);
   }
 }

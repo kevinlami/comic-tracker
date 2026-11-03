@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { createComicAction } from "@/app/comics/actions";
+import { createComicAction } from "@/app/(app)/comics/actions";
 import { ComicForm } from "@/components/comic-form/comic-form";
 import { AddIcon, ArrowBackIcon } from "@/components/icons";
 

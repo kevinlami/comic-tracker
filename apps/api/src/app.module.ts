@@ -1,7 +1,10 @@
 import { Module } from '@nestjs/common';
+import { APP_GUARD } from '@nestjs/core';
 import { ConfigModule } from '@nestjs/config';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
+import { AuthModule } from './auth/auth.module';
+import { AuthGuard } from './auth/auth.guard';
 import { ComicsModule } from './comics/comics.module';
 import { SitesModule } from './sites/sites.module';
 import { ComicSitesModule } from './comic-sites/comic-sites.module';
@@ -13,6 +16,7 @@ import { PrismaModule } from './prisma/prisma.module';
     ConfigModule.forRoot({
       isGlobal: true,
     }),
+    AuthModule,
     PrismaModule,
     ComicsModule,
     SitesModule,
@@ -20,6 +24,10 @@ import { PrismaModule } from './prisma/prisma.module';
     ReadingProgressModule,
   ],
   controllers: [AppController],
-  providers: [AppService],
+  providers: [
+    AppService,
+    // Guard global: todo endpoint exige token, salvo @Public().
+    { provide: APP_GUARD, useClass: AuthGuard },
+  ],
 })
 export class AppModule {}

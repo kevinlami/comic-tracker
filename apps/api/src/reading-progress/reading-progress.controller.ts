@@ -14,6 +14,8 @@ import {
 import { ReadingProgressService } from './reading-progress.service';
 import { CreateReadingProgressDto } from './dto/create-reading-progress.dto';
 import { UpdateReadingProgressDto } from './dto/update-reading-progress.dto';
+import { CurrentUser } from '../auth/current-user.decorator';
+import type { RequestUser } from '../auth/request-user';
 
 @Controller('reading-progress')
 export class ReadingProgressController {
@@ -21,18 +23,18 @@ export class ReadingProgressController {
 
   @Post()
   @HttpCode(HttpStatus.CREATED)
-  create(@Body() dto: CreateReadingProgressDto) {
-    return this.readingProgressService.create(dto);
+  create(@Body() dto: CreateReadingProgressDto, @CurrentUser() user: RequestUser) {
+    return this.readingProgressService.create(dto, user.id);
   }
 
   @Get()
-  findAll(@Query('status') status?: string) {
-    return this.readingProgressService.findAll(status);
+  findAll(@Query('status') status: string | undefined, @CurrentUser() user: RequestUser) {
+    return this.readingProgressService.findAll(status, user.id);
   }
 
   @Get(':comicId')
-  findOne(@Param('comicId') comicId: string) {
-    return this.readingProgressService.findOneByComicId(comicId);
+  findOne(@Param('comicId') comicId: string, @CurrentUser() user: RequestUser) {
+    return this.readingProgressService.findOneByComicId(comicId, user.id);
   }
 
   /**
@@ -40,18 +42,26 @@ export class ReadingProgressController {
    * Operação idempotente usada para registrar a última leitura.
    */
   @Put(':comicId')
-  upsert(@Param('comicId') comicId: string, @Body() dto: UpdateReadingProgressDto) {
-    return this.readingProgressService.upsert(comicId, dto);
+  upsert(
+    @Param('comicId') comicId: string,
+    @Body() dto: UpdateReadingProgressDto,
+    @CurrentUser() user: RequestUser,
+  ) {
+    return this.readingProgressService.upsert(comicId, dto, user.id);
   }
 
   @Patch(':comicId')
-  update(@Param('comicId') comicId: string, @Body() dto: UpdateReadingProgressDto) {
-    return this.readingProgressService.update(comicId, dto);
+  update(
+    @Param('comicId') comicId: string,
+    @Body() dto: UpdateReadingProgressDto,
+    @CurrentUser() user: RequestUser,
+  ) {
+    return this.readingProgressService.update(comicId, dto, user.id);
   }
 
   @Delete(':comicId')
   @HttpCode(HttpStatus.NO_CONTENT)
-  remove(@Param('comicId') comicId: string) {
-    return this.readingProgressService.remove(comicId);
+  remove(@Param('comicId') comicId: string, @CurrentUser() user: RequestUser) {
+    return this.readingProgressService.remove(comicId, user.id);
   }
 }

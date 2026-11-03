@@ -1,5 +1,29 @@
 // Somente no servidor (Server Components e Server Actions).
+import { cookies } from "next/headers";
+
 const API_URL = process.env.API_URL ?? "http://localhost:3000";
+
+/** Nomes do cookie de sessão do Auth.js (dev http é o primeiro). */
+const SESSION_COOKIE_NAMES = [
+  "authjs.session-token",
+  "__Secure-authjs.session-token",
+];
+
+/**
+ * Token de sessão atual (JWE emitido pelo Auth.js): enviado cru como
+ * `Authorization: Bearer` e decriptado pela API com o mesmo `AUTH_SECRET`.
+ * Sem sessão, retorna `null` — a API responde 401.
+ */
+async function resolveBearer(): Promise<string | null> {
+  const store = await cookies();
+  for (const name of SESSION_COOKIE_NAMES) {
+    const value = store.get(name)?.value;
+    if (value) {
+      return value;
+    }
+  }
+  return null;
+}
 
 export class ApiError extends Error {
   constructor(
@@ -47,16 +71,23 @@ export async function apiFetch<T>(
   options: ApiFetchOptions = {},
 ): Promise<T> {
   const { method = "GET", json } = options;
-  const headers: Record<string, string> = { Accept: "application/json" };
+  const requestHeaders: Record<string, string> = {
+    Accept: "application/json",
+  };
   if (json !== undefined) {
-    headers["Content-Type"] = "application/json";
+    requestHeaders["Content-Type"] = "application/json";
+  }
+
+  const bearer = await resolveBearer();
+  if (bearer) {
+    requestHeaders.Authorization = `Bearer ${bearer}`;
   }
 
   let response: Response;
   try {
     response = await fetch(new URL(path, API_URL), {
       method,
-      headers,
+      headers: requestHeaders,
       cache: "no-store",
       body: json !== undefined ? JSON.stringify(json) : undefined,
     });

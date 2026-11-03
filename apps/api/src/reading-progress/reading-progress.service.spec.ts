@@ -13,16 +13,16 @@ describe('ReadingProgressService', () => {
     readingProgress: {
       create: jest.Mock;
       findMany: jest.Mock;
-      findUnique: jest.Mock;
+      findFirst: jest.Mock;
       update: jest.Mock;
       upsert: jest.Mock;
-      delete: jest.Mock;
+      deleteMany: jest.Mock;
     };
     comic: {
-      findUnique: jest.Mock;
+      findFirst: jest.Mock;
     };
     comicSite: {
-      findUnique: jest.Mock;
+      findFirst: jest.Mock;
       update: jest.Mock;
     };
     $transaction: jest.Mock;
@@ -81,16 +81,16 @@ describe('ReadingProgressService', () => {
       readingProgress: {
         create: jest.fn(),
         findMany: jest.fn(),
-        findUnique: jest.fn(),
+        findFirst: jest.fn(),
         update: jest.fn(),
         upsert: jest.fn(),
-        delete: jest.fn(),
+        deleteMany: jest.fn(),
       },
       comic: {
-        findUnique: jest.fn(),
+        findFirst: jest.fn(),
       },
       comicSite: {
-        findUnique: jest.fn(),
+        findFirst: jest.fn(),
         update: jest.fn(),
       },
       // Mesma transação para o cliente mock: as operações internas gravam nos
@@ -116,8 +116,8 @@ describe('ReadingProgressService', () => {
 
   describe('create', () => {
     beforeEach(() => {
-      prisma.comic.findUnique.mockResolvedValue(existingComic);
-      prisma.comicSite.findUnique.mockResolvedValue(existingComicSite);
+      prisma.comic.findFirst.mockResolvedValue(existingComic);
+      prisma.comicSite.findFirst.mockResolvedValue(existingComicSite);
     });
 
     it('should create a ReadingProgress with chapter info and save the url on the site', async () => {
@@ -131,7 +131,7 @@ describe('ReadingProgressService', () => {
         status: 'READING',
       };
 
-      const result = await service.create(dto);
+      const result = await service.create(dto, 'user-1');
 
       expect(prisma.$transaction).toHaveBeenCalledTimes(1);
       expect(prisma.comicSite.update).toHaveBeenCalledWith({
@@ -157,7 +157,7 @@ describe('ReadingProgressService', () => {
       const created = { ...existingReadingProgress, lastReadAt: null };
       prisma.readingProgress.create.mockResolvedValue(created);
 
-      const result = await service.create({ comicId: 'comic-1' });
+      const result = await service.create({ comicId: 'comic-1' }, 'user-1');
 
       expect(prisma.$transaction).not.toHaveBeenCalled();
       expect(prisma.readingProgress.create).toHaveBeenCalledWith({
@@ -181,7 +181,7 @@ describe('ReadingProgressService', () => {
         currentChapterNumber: ' 10.5 ',
         currentChapterUrl: ' https://example.com/chapter-10.5 ',
         comicSiteId: 'cs-1',
-      });
+      }, 'user-1');
 
       expect(prisma.readingProgress.create).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -207,7 +207,7 @@ describe('ReadingProgressService', () => {
         comicId: 'comic-1',
         currentChapterNumber: '10',
         lastReadAt: '2024-08-15T12:00:00.000Z',
-      });
+      }, 'user-1');
 
       expect(prisma.readingProgress.create).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -220,7 +220,7 @@ describe('ReadingProgressService', () => {
 
     it('should throw BadRequestException when lastReadAt is invalid', async () => {
       await expect(
-        service.create({ comicId: 'comic-1', lastReadAt: 'not-a-date' }),
+        service.create({ comicId: 'comic-1', lastReadAt: 'not-a-date' }, 'user-1'),
       ).rejects.toThrow(BadRequestException);
       expect(prisma.readingProgress.create).not.toHaveBeenCalled();
     });
@@ -230,7 +230,7 @@ describe('ReadingProgressService', () => {
         await service.create({
           comicId: 'comic-1',
           currentChapterUrl: 'https://example.com/chapter-10.5',
-        });
+        }, 'user-1');
         expect(true).toBe(false);
       } catch (error) {
         expect(error).toBeInstanceOf(BadRequestException);
@@ -240,7 +240,7 @@ describe('ReadingProgressService', () => {
 
     it('should throw BadRequestException when dto is undefined', async () => {
       try {
-        await service.create(undefined as unknown as { comicId: string });
+        await service.create(undefined as unknown as { comicId: string }, 'user-1');
         expect(true).toBe(false);
       } catch (error) {
         expect(error).toBeInstanceOf(BadRequestException);
@@ -249,7 +249,7 @@ describe('ReadingProgressService', () => {
 
     it('should throw BadRequestException when comicId is empty', async () => {
       try {
-        await service.create({ comicId: '' });
+        await service.create({ comicId: '' }, 'user-1');
         expect(true).toBe(false);
       } catch (error) {
         expect(error).toBeInstanceOf(BadRequestException);
@@ -261,7 +261,7 @@ describe('ReadingProgressService', () => {
         await service.create({
           comicId: 'comic-1',
           currentChapterNumber: 123 as unknown as string,
-        });
+        }, 'user-1');
         expect(true).toBe(false);
       } catch (error) {
         expect(error).toBeInstanceOf(BadRequestException);
@@ -270,7 +270,7 @@ describe('ReadingProgressService', () => {
 
     it('should throw BadRequestException when currentChapterNumber has more than 3 decimal places', async () => {
       try {
-        await service.create({ comicId: 'comic-1', currentChapterNumber: '10.1234' });
+        await service.create({ comicId: 'comic-1', currentChapterNumber: '10.1234' }, 'user-1');
         expect(true).toBe(false);
       } catch (error) {
         expect(error).toBeInstanceOf(BadRequestException);
@@ -279,7 +279,7 @@ describe('ReadingProgressService', () => {
 
     it('should throw BadRequestException when currentChapterUrl is empty', async () => {
       try {
-        await service.create({ comicId: 'comic-1', currentChapterUrl: '   ' });
+        await service.create({ comicId: 'comic-1', currentChapterUrl: '   ' }, 'user-1');
         expect(true).toBe(false);
       } catch (error) {
         expect(error).toBeInstanceOf(BadRequestException);
@@ -288,7 +288,7 @@ describe('ReadingProgressService', () => {
 
     it('should throw BadRequestException when comicSiteId is an empty string', async () => {
       try {
-        await service.create({ comicId: 'comic-1', comicSiteId: '' });
+        await service.create({ comicId: 'comic-1', comicSiteId: '' }, 'user-1');
         expect(true).toBe(false);
       } catch (error) {
         expect(error).toBeInstanceOf(BadRequestException);
@@ -297,7 +297,7 @@ describe('ReadingProgressService', () => {
 
     it('should throw BadRequestException when status is invalid', async () => {
       try {
-        await service.create({ comicId: 'comic-1', status: 'INVALID' });
+        await service.create({ comicId: 'comic-1', status: 'INVALID' }, 'user-1');
         expect(true).toBe(false);
       } catch (error) {
         expect(error).toBeInstanceOf(BadRequestException);
@@ -306,7 +306,7 @@ describe('ReadingProgressService', () => {
 
     it('should throw BadRequestException when status is not a string', async () => {
       try {
-        await service.create({ comicId: 'comic-1', status: 123 as unknown as string });
+        await service.create({ comicId: 'comic-1', status: 123 as unknown as string }, 'user-1');
         expect(true).toBe(false);
       } catch (error) {
         expect(error).toBeInstanceOf(BadRequestException);
@@ -314,10 +314,10 @@ describe('ReadingProgressService', () => {
     });
 
     it('should throw NotFoundException when comic does not exist', async () => {
-      prisma.comic.findUnique.mockResolvedValue(null);
+      prisma.comic.findFirst.mockResolvedValue(null);
 
       try {
-        await service.create({ comicId: 'nonexistent' });
+        await service.create({ comicId: 'nonexistent' }, 'user-1');
         expect(true).toBe(false);
       } catch (error) {
         expect(error).toBeInstanceOf(NotFoundException);
@@ -325,10 +325,10 @@ describe('ReadingProgressService', () => {
     });
 
     it('should throw NotFoundException when comicSite does not exist', async () => {
-      prisma.comicSite.findUnique.mockResolvedValue(null);
+      prisma.comicSite.findFirst.mockResolvedValue(null);
 
       try {
-        await service.create({ comicId: 'comic-1', comicSiteId: 'nonexistent' });
+        await service.create({ comicId: 'comic-1', comicSiteId: 'nonexistent' }, 'user-1');
         expect(true).toBe(false);
       } catch (error) {
         expect(error).toBeInstanceOf(NotFoundException);
@@ -336,13 +336,13 @@ describe('ReadingProgressService', () => {
     });
 
     it('should throw BadRequestException when comicSite belongs to another comic', async () => {
-      prisma.comicSite.findUnique.mockResolvedValue({
+      prisma.comicSite.findFirst.mockResolvedValue({
         ...existingComicSite,
         comicId: 'another-comic',
       });
 
       try {
-        await service.create({ comicId: 'comic-1', comicSiteId: 'cs-1' });
+        await service.create({ comicId: 'comic-1', comicSiteId: 'cs-1' }, 'user-1');
         expect(true).toBe(false);
       } catch (error) {
         expect(error).toBeInstanceOf(BadRequestException);
@@ -359,7 +359,7 @@ describe('ReadingProgressService', () => {
       );
 
       try {
-        await service.create({ comicId: 'comic-1' });
+        await service.create({ comicId: 'comic-1' }, 'user-1');
         expect(true).toBe(false);
       } catch (error) {
         expect(error).toBeInstanceOf(ConflictException);
@@ -375,7 +375,7 @@ describe('ReadingProgressService', () => {
       );
 
       try {
-        await service.create({ comicId: 'comic-1' });
+        await service.create({ comicId: 'comic-1' }, 'user-1');
         expect(true).toBe(false);
       } catch (error) {
         expect(error).toBeInstanceOf(Error);
@@ -388,7 +388,7 @@ describe('ReadingProgressService', () => {
     it('should return all ReadingProgress', async () => {
       prisma.readingProgress.findMany.mockResolvedValue([existingReadingProgress]);
 
-      const result = await service.findAll();
+      const result = await service.findAll(undefined, 'user-1');
 
       expect(result).toEqual([existingReadingProgress]);
     });
@@ -396,10 +396,10 @@ describe('ReadingProgressService', () => {
     it('should order by lastReadAt desc (nulls last) and include data', async () => {
       prisma.readingProgress.findMany.mockResolvedValue([existingReadingProgress]);
 
-      await service.findAll();
+      await service.findAll(undefined, 'user-1');
 
       expect(prisma.readingProgress.findMany).toHaveBeenCalledWith({
-        where: undefined,
+        where: { comic: { userId: 'user-1' } },
         orderBy: { lastReadAt: { sort: 'desc', nulls: 'last' } },
         include: EXPECTED_INCLUDE,
       });
@@ -408,10 +408,10 @@ describe('ReadingProgressService', () => {
     it('should filter by status', async () => {
       prisma.readingProgress.findMany.mockResolvedValue([existingReadingProgress]);
 
-      await service.findAll('READING');
+      await service.findAll('READING', 'user-1');
 
       expect(prisma.readingProgress.findMany).toHaveBeenCalledWith({
-        where: { status: 'READING' },
+        where: { comic: { userId: 'user-1' }, status: 'READING' },
         orderBy: { lastReadAt: { sort: 'desc', nulls: 'last' } },
         include: EXPECTED_INCLUDE,
       });
@@ -420,16 +420,16 @@ describe('ReadingProgressService', () => {
     it('should treat an empty status as no filter', async () => {
       prisma.readingProgress.findMany.mockResolvedValue([]);
 
-      await service.findAll('');
+      await service.findAll('', 'user-1');
 
       expect(prisma.readingProgress.findMany).toHaveBeenCalledWith(
-        expect.objectContaining({ where: undefined }),
+        expect.objectContaining({ where: { comic: { userId: 'user-1' } } }),
       );
     });
 
     it('should throw BadRequestException when status is invalid', async () => {
       try {
-        await service.findAll('INVALID');
+        await service.findAll('INVALID', 'user-1');
         expect(true).toBe(false);
       } catch (error) {
         expect(error).toBeInstanceOf(BadRequestException);
@@ -439,7 +439,7 @@ describe('ReadingProgressService', () => {
     it('should return empty array when no ReadingProgress exist', async () => {
       prisma.readingProgress.findMany.mockResolvedValue([]);
 
-      const result = await service.findAll();
+      const result = await service.findAll(undefined, 'user-1');
 
       expect(result).toEqual([]);
     });
@@ -447,22 +447,22 @@ describe('ReadingProgressService', () => {
 
   describe('findOneByComicId', () => {
     it('should return a ReadingProgress when found', async () => {
-      prisma.readingProgress.findUnique.mockResolvedValue(existingReadingProgress);
+      prisma.readingProgress.findFirst.mockResolvedValue(existingReadingProgress);
 
-      const result = await service.findOneByComicId('comic-1');
+      const result = await service.findOneByComicId('comic-1', 'user-1');
 
-      expect(prisma.readingProgress.findUnique).toHaveBeenCalledWith({
-        where: { comicId: 'comic-1' },
+      expect(prisma.readingProgress.findFirst).toHaveBeenCalledWith({
+        where: { comic: { userId: 'user-1' }, comicId: 'comic-1' },
         include: EXPECTED_INCLUDE,
       });
       expect(result).toEqual(existingReadingProgress);
     });
 
     it('should throw NotFoundException when ReadingProgress is not found', async () => {
-      prisma.readingProgress.findUnique.mockResolvedValue(null);
+      prisma.readingProgress.findFirst.mockResolvedValue(null);
 
       try {
-        await service.findOneByComicId('nonexistent');
+        await service.findOneByComicId('nonexistent', 'user-1');
         expect(true).toBe(false);
       } catch (error) {
         expect(error).toBeInstanceOf(NotFoundException);
@@ -472,18 +472,18 @@ describe('ReadingProgressService', () => {
 
   describe('update', () => {
     beforeEach(() => {
-      prisma.readingProgress.findUnique.mockResolvedValue(existingReadingProgress);
-      prisma.comicSite.findUnique.mockResolvedValue(existingComicSite);
+      prisma.readingProgress.findFirst.mockResolvedValue(existingReadingProgress);
+      prisma.comicSite.findFirst.mockResolvedValue(existingComicSite);
     });
 
     it('should update only status without touching lastReadAt', async () => {
       const updated = { ...existingReadingProgress, status: 'COMPLETED' };
       prisma.readingProgress.update.mockResolvedValue(updated);
 
-      const result = await service.update('comic-1', { status: 'COMPLETED' });
+      const result = await service.update('comic-1', { status: 'COMPLETED' }, 'user-1');
 
       expect(prisma.readingProgress.update).toHaveBeenCalledWith({
-        where: { comicId: 'comic-1' },
+        where: { comic: { userId: 'user-1' }, comicId: 'comic-1' },
         data: { status: 'COMPLETED' },
         include: EXPECTED_INCLUDE,
       });
@@ -502,10 +502,10 @@ describe('ReadingProgressService', () => {
 
       await service.update('comic-1', {
         lastReadAt: '2024-08-15T12:00:00.000Z',
-      });
+      }, 'user-1');
 
       expect(prisma.readingProgress.update).toHaveBeenCalledWith({
-        where: { comicId: 'comic-1' },
+        where: { comic: { userId: 'user-1' }, comicId: 'comic-1' },
         data: { lastReadAt: new Date('2024-08-15T12:00:00.000Z') },
         include: EXPECTED_INCLUDE,
       });
@@ -514,7 +514,7 @@ describe('ReadingProgressService', () => {
 
     it('should throw BadRequestException when lastReadAt is invalid on update', async () => {
       await expect(
-        service.update('comic-1', { lastReadAt: 'yesterday' }),
+        service.update('comic-1', { lastReadAt: 'yesterday' }, 'user-1'),
       ).rejects.toThrow(BadRequestException);
       expect(prisma.readingProgress.update).not.toHaveBeenCalled();
     });
@@ -530,7 +530,7 @@ describe('ReadingProgressService', () => {
         currentChapterNumber: '2',
         currentChapterUrl: 'https://mangaplus.shueisha.co.jp/solo-leveling/2',
         comicSiteId: 'cs-1',
-      });
+      }, 'user-1');
 
       expect(prisma.$transaction).toHaveBeenCalledTimes(1);
       expect(prisma.comicSite.update).toHaveBeenCalledWith({
@@ -540,7 +540,7 @@ describe('ReadingProgressService', () => {
         },
       });
       expect(prisma.readingProgress.update).toHaveBeenCalledWith({
-        where: { comicId: 'comic-1' },
+        where: { comic: { userId: 'user-1' }, comicId: 'comic-1' },
         data: {
           currentChapterNumber: '2',
           comicSiteId: 'cs-1',
@@ -556,7 +556,7 @@ describe('ReadingProgressService', () => {
 
       await service.update('comic-1', {
         currentChapterUrl: 'https://mangaplus.shueisha.co.jp/solo-leveling/2',
-      });
+      }, 'user-1');
 
       expect(prisma.comicSite.update).toHaveBeenCalledWith({
         where: { id: 'cs-1' },
@@ -574,7 +574,7 @@ describe('ReadingProgressService', () => {
     it('should clear the url on the current site when it is set to null', async () => {
       prisma.readingProgress.update.mockResolvedValue(existingReadingProgress);
 
-      await service.update('comic-1', { currentChapterUrl: null });
+      await service.update('comic-1', { currentChapterUrl: null }, 'user-1');
 
       expect(prisma.comicSite.update).toHaveBeenCalledWith({
         where: { id: 'cs-1' },
@@ -588,14 +588,14 @@ describe('ReadingProgressService', () => {
     });
 
     it('should ignore clearing the url when there is no target site', async () => {
-      prisma.readingProgress.findUnique.mockResolvedValue({
+      prisma.readingProgress.findFirst.mockResolvedValue({
         ...existingReadingProgress,
         comicSiteId: null,
         comicSite: null,
       });
       prisma.readingProgress.update.mockResolvedValue(existingReadingProgress);
 
-      await service.update('comic-1', { currentChapterUrl: null });
+      await service.update('comic-1', { currentChapterUrl: null }, 'user-1');
 
       expect(prisma.$transaction).not.toHaveBeenCalled();
       expect(prisma.comicSite.update).not.toHaveBeenCalled();
@@ -607,7 +607,7 @@ describe('ReadingProgressService', () => {
     });
 
     it('should throw BadRequestException when the url is informed without any site', async () => {
-      prisma.readingProgress.findUnique.mockResolvedValue({
+      prisma.readingProgress.findFirst.mockResolvedValue({
         ...existingReadingProgress,
         comicSiteId: null,
         comicSite: null,
@@ -616,7 +616,7 @@ describe('ReadingProgressService', () => {
       try {
         await service.update('comic-1', {
           currentChapterUrl: 'https://example.com/chapter-2',
-        });
+        }, 'user-1');
         expect(true).toBe(false);
       } catch (error) {
         expect(error).toBeInstanceOf(BadRequestException);
@@ -636,10 +636,10 @@ describe('ReadingProgressService', () => {
         currentChapterNumber: null,
         currentChapterUrl: null,
         comicSiteId: null,
-      });
+      }, 'user-1');
 
       expect(prisma.readingProgress.update).toHaveBeenCalledWith({
-        where: { comicId: 'comic-1' },
+        where: { comic: { userId: 'user-1' }, comicId: 'comic-1' },
         data: {
           currentChapterNumber: null,
           comicSiteId: null,
@@ -652,7 +652,7 @@ describe('ReadingProgressService', () => {
     it('should keep lastReadAt when only currentChapterNumber is cleared', async () => {
       prisma.readingProgress.update.mockResolvedValue(existingReadingProgress);
 
-      await service.update('comic-1', { currentChapterNumber: null });
+      await service.update('comic-1', { currentChapterNumber: null }, 'user-1');
 
       const callData = prisma.readingProgress.update.mock.calls[0][0].data;
       expect(Object.keys(callData)).toEqual(['currentChapterNumber']);
@@ -669,7 +669,7 @@ describe('ReadingProgressService', () => {
       const result = await service.update('comic-1', {
         currentChapterNumber: '3',
         status: 'PAUSED',
-      });
+      }, 'user-1');
 
       expect(result).toEqual(updated);
       const callData = prisma.readingProgress.update.mock.calls[0][0].data;
@@ -679,10 +679,10 @@ describe('ReadingProgressService', () => {
     });
 
     it('should throw NotFoundException when ReadingProgress does not exist', async () => {
-      prisma.readingProgress.findUnique.mockResolvedValue(null);
+      prisma.readingProgress.findFirst.mockResolvedValue(null);
 
       try {
-        await service.update('nonexistent', { status: 'READING' });
+        await service.update('nonexistent', { status: 'READING' }, 'user-1');
         expect(true).toBe(false);
       } catch (error) {
         expect(error).toBeInstanceOf(NotFoundException);
@@ -690,10 +690,10 @@ describe('ReadingProgressService', () => {
     });
 
     it('should throw NotFoundException when comicSite does not exist', async () => {
-      prisma.comicSite.findUnique.mockResolvedValue(null);
+      prisma.comicSite.findFirst.mockResolvedValue(null);
 
       try {
-        await service.update('comic-1', { comicSiteId: 'nonexistent' });
+        await service.update('comic-1', { comicSiteId: 'nonexistent' }, 'user-1');
         expect(true).toBe(false);
       } catch (error) {
         expect(error).toBeInstanceOf(NotFoundException);
@@ -701,13 +701,13 @@ describe('ReadingProgressService', () => {
     });
 
     it('should throw BadRequestException when comicSite belongs to another comic', async () => {
-      prisma.comicSite.findUnique.mockResolvedValue({
+      prisma.comicSite.findFirst.mockResolvedValue({
         ...existingComicSite,
         comicId: 'another-comic',
       });
 
       try {
-        await service.update('comic-1', { comicSiteId: 'cs-1' });
+        await service.update('comic-1', { comicSiteId: 'cs-1' }, 'user-1');
         expect(true).toBe(false);
       } catch (error) {
         expect(error).toBeInstanceOf(BadRequestException);
@@ -716,7 +716,7 @@ describe('ReadingProgressService', () => {
 
     it('should throw BadRequestException when currentChapterNumber is invalid', async () => {
       try {
-        await service.update('comic-1', { currentChapterNumber: 'abc' });
+        await service.update('comic-1', { currentChapterNumber: 'abc' }, 'user-1');
         expect(true).toBe(false);
       } catch (error) {
         expect(error).toBeInstanceOf(BadRequestException);
@@ -725,7 +725,7 @@ describe('ReadingProgressService', () => {
 
     it('should throw BadRequestException when status is invalid', async () => {
       try {
-        await service.update('comic-1', { status: 'INVALID' });
+        await service.update('comic-1', { status: 'INVALID' }, 'user-1');
         expect(true).toBe(false);
       } catch (error) {
         expect(error).toBeInstanceOf(BadRequestException);
@@ -741,7 +741,7 @@ describe('ReadingProgressService', () => {
       );
 
       try {
-        await service.update('comic-1', { status: 'COMPLETED' });
+        await service.update('comic-1', { status: 'COMPLETED' }, 'user-1');
         expect(true).toBe(false);
       } catch (error) {
         expect(error).toBeInstanceOf(ConflictException);
@@ -757,7 +757,7 @@ describe('ReadingProgressService', () => {
       );
 
       try {
-        await service.update('comic-1', { status: 'READING' });
+        await service.update('comic-1', { status: 'READING' }, 'user-1');
         expect(true).toBe(false);
       } catch (error) {
         expect(error).toBeInstanceOf(Error);
@@ -768,8 +768,8 @@ describe('ReadingProgressService', () => {
 
   describe('upsert', () => {
     beforeEach(() => {
-      prisma.comic.findUnique.mockResolvedValue(existingComic);
-      prisma.comicSite.findUnique.mockResolvedValue(existingComicSite);
+      prisma.comic.findFirst.mockResolvedValue(existingComic);
+      prisma.comicSite.findFirst.mockResolvedValue(existingComicSite);
     });
 
     it('should upsert atomically saving the url on the site', async () => {
@@ -780,7 +780,7 @@ describe('ReadingProgressService', () => {
         currentChapterUrl: 'https://mangaplus.shueisha.co.jp/solo-leveling/1.5',
         comicSiteId: 'cs-1',
         status: 'READING',
-      });
+      }, 'user-1');
 
       expect(prisma.$transaction).toHaveBeenCalledTimes(1);
       expect(prisma.comicSite.update).toHaveBeenCalledWith({
@@ -790,7 +790,7 @@ describe('ReadingProgressService', () => {
         },
       });
       expect(prisma.readingProgress.upsert).toHaveBeenCalledWith({
-        where: { comicId: 'comic-1' },
+        where: { comic: { userId: 'user-1' }, comicId: 'comic-1' },
         create: {
           comicId: 'comic-1',
           currentChapterNumber: '1.5',
@@ -810,15 +810,15 @@ describe('ReadingProgressService', () => {
     });
 
     it('should save the url on the current site when the payload omits comicSiteId', async () => {
-      prisma.readingProgress.findUnique.mockResolvedValue(existingReadingProgress);
+      prisma.readingProgress.findFirst.mockResolvedValue(existingReadingProgress);
       prisma.readingProgress.upsert.mockResolvedValue(existingReadingProgress);
 
       await service.upsert('comic-1', {
         currentChapterUrl: 'https://mangaplus.shueisha.co.jp/solo-leveling/2',
-      });
+      }, 'user-1');
 
-      expect(prisma.readingProgress.findUnique).toHaveBeenCalledWith({
-        where: { comicId: 'comic-1' },
+      expect(prisma.readingProgress.findFirst).toHaveBeenCalledWith({
+        where: { comic: { userId: 'user-1' }, comicId: 'comic-1' },
         select: { comicSiteId: true },
       });
       expect(prisma.comicSite.update).toHaveBeenCalledWith({
@@ -835,12 +835,12 @@ describe('ReadingProgressService', () => {
     });
 
     it('should throw BadRequestException when the url is informed without any site', async () => {
-      prisma.readingProgress.findUnique.mockResolvedValue(null);
+      prisma.readingProgress.findFirst.mockResolvedValue(null);
 
       try {
         await service.upsert('comic-1', {
           currentChapterUrl: 'https://example.com/chapter-2',
-        });
+        }, 'user-1');
         expect(true).toBe(false);
       } catch (error) {
         expect(error).toBeInstanceOf(BadRequestException);
@@ -851,7 +851,7 @@ describe('ReadingProgressService', () => {
     it('should build create without chapter info and update with only provided fields', async () => {
       prisma.readingProgress.upsert.mockResolvedValue(existingReadingProgress);
 
-      await service.upsert('comic-1', { status: 'PAUSED' });
+      await service.upsert('comic-1', { status: 'PAUSED' }, 'user-1');
 
       const call = prisma.readingProgress.upsert.mock.calls[0][0];
       expect(call.create.lastReadAt).toBeNull();
@@ -861,7 +861,7 @@ describe('ReadingProgressService', () => {
 
     it('should throw BadRequestException when comicId is empty', async () => {
       try {
-        await service.upsert('', { status: 'READING' });
+        await service.upsert('', { status: 'READING' }, 'user-1');
         expect(true).toBe(false);
       } catch (error) {
         expect(error).toBeInstanceOf(BadRequestException);
@@ -869,10 +869,10 @@ describe('ReadingProgressService', () => {
     });
 
     it('should throw NotFoundException when comic does not exist', async () => {
-      prisma.comic.findUnique.mockResolvedValue(null);
+      prisma.comic.findFirst.mockResolvedValue(null);
 
       try {
-        await service.upsert('nonexistent', { status: 'READING' });
+        await service.upsert('nonexistent', { status: 'READING' }, 'user-1');
         expect(true).toBe(false);
       } catch (error) {
         expect(error).toBeInstanceOf(NotFoundException);
@@ -880,10 +880,10 @@ describe('ReadingProgressService', () => {
     });
 
     it('should throw NotFoundException when comicSite does not exist', async () => {
-      prisma.comicSite.findUnique.mockResolvedValue(null);
+      prisma.comicSite.findFirst.mockResolvedValue(null);
 
       try {
-        await service.upsert('comic-1', { comicSiteId: 'nonexistent' });
+        await service.upsert('comic-1', { comicSiteId: 'nonexistent' }, 'user-1');
         expect(true).toBe(false);
       } catch (error) {
         expect(error).toBeInstanceOf(NotFoundException);
@@ -891,13 +891,13 @@ describe('ReadingProgressService', () => {
     });
 
     it('should throw BadRequestException when comicSite belongs to another comic', async () => {
-      prisma.comicSite.findUnique.mockResolvedValue({
+      prisma.comicSite.findFirst.mockResolvedValue({
         ...existingComicSite,
         comicId: 'another-comic',
       });
 
       try {
-        await service.upsert('comic-1', { comicSiteId: 'cs-1' });
+        await service.upsert('comic-1', { comicSiteId: 'cs-1' }, 'user-1');
         expect(true).toBe(false);
       } catch (error) {
         expect(error).toBeInstanceOf(BadRequestException);
@@ -906,7 +906,7 @@ describe('ReadingProgressService', () => {
 
     it('should throw BadRequestException when status is invalid', async () => {
       try {
-        await service.upsert('comic-1', { status: 'INVALID' });
+        await service.upsert('comic-1', { status: 'INVALID' }, 'user-1');
         expect(true).toBe(false);
       } catch (error) {
         expect(error).toBeInstanceOf(BadRequestException);
@@ -922,7 +922,7 @@ describe('ReadingProgressService', () => {
       );
 
       try {
-        await service.upsert('comic-1', { status: 'READING' });
+        await service.upsert('comic-1', { status: 'READING' }, 'user-1');
         expect(true).toBe(false);
       } catch (error) {
         expect(error).toBeInstanceOf(ConflictException);
@@ -938,7 +938,7 @@ describe('ReadingProgressService', () => {
       );
 
       try {
-        await service.upsert('comic-1', { status: 'READING' });
+        await service.upsert('comic-1', { status: 'READING' }, 'user-1');
         expect(true).toBe(false);
       } catch (error) {
         expect(error).toBeInstanceOf(Error);
@@ -949,37 +949,32 @@ describe('ReadingProgressService', () => {
 
   describe('remove', () => {
     it('should delete an existing ReadingProgress', async () => {
-      prisma.readingProgress.delete.mockResolvedValue(undefined);
+      prisma.readingProgress.deleteMany.mockResolvedValue({ count: 1 });
 
-      await service.remove('comic-1');
+      await service.remove('comic-1', 'user-1');
 
-      expect(prisma.readingProgress.delete).toHaveBeenCalledWith({
-        where: { comicId: 'comic-1' },
+      expect(prisma.readingProgress.deleteMany).toHaveBeenCalledWith({
+        where: { comic: { userId: 'user-1' }, comicId: 'comic-1' },
       });
     });
 
     it('should throw NotFoundException when ReadingProgress does not exist', async () => {
-      prisma.readingProgress.delete.mockRejectedValue(
-        Object.assign(new Error('Record to delete does not exist'), {
-          code: 'P2025',
-          clientVersion: '7.0.0',
-        }),
-      );
+      prisma.readingProgress.deleteMany.mockResolvedValue({ count: 0 });
 
       try {
-        await service.remove('nonexistent');
+        await service.remove('nonexistent', 'user-1');
         expect(true).toBe(false);
       } catch (error) {
         expect(error).toBeInstanceOf(NotFoundException);
       }
 
-      expect(prisma.readingProgress.delete).toHaveBeenCalledWith({
-        where: { comicId: 'nonexistent' },
+      expect(prisma.readingProgress.deleteMany).toHaveBeenCalledWith({
+        where: { comic: { userId: 'user-1' }, comicId: 'nonexistent' },
       });
     });
 
     it('should rethrow non-P2025 errors', async () => {
-      prisma.readingProgress.delete.mockRejectedValue(
+      prisma.readingProgress.deleteMany.mockRejectedValue(
         Object.assign(new Error('Connection refused'), {
           code: 'P1001',
           clientVersion: '7.0.0',
@@ -987,7 +982,7 @@ describe('ReadingProgressService', () => {
       );
 
       try {
-        await service.remove('comic-1');
+        await service.remove('comic-1', 'user-1');
         expect(true).toBe(false);
       } catch (error) {
         expect(error).toBeInstanceOf(Error);

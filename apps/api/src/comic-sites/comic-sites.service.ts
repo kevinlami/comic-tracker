@@ -7,12 +7,13 @@ import {
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateComicSiteDto } from './dto/create-comic-site.dto';
 import { UpdateComicSiteDto } from './dto/update-comic-site.dto';
+import { Prisma } from '../generated/client';
 
 @Injectable()
 export class ComicSitesService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async create(dto: CreateComicSiteDto) {
+  async create(dto: CreateComicSiteDto, userId: string) {
     if (!dto || typeof dto.comicId !== 'string' || dto.comicId.trim().length === 0) {
       throw new BadRequestException('comicId is required and must not be empty');
     }
@@ -25,15 +26,15 @@ export class ComicSitesService {
       throw new BadRequestException('url is required and must not be empty');
     }
 
-    const comic = await this.prisma.comic.findUnique({
-      where: { id: dto.comicId },
+    const comic = await this.prisma.comic.findFirst({
+      where: { id: dto.comicId, userId },
     });
     if (!comic) {
       throw new NotFoundException(`Comic with id "${dto.comicId}" not found`);
     }
 
-    const site = await this.prisma.site.findUnique({
-      where: { id: dto.siteId },
+    const site = await this.prisma.site.findFirst({
+      where: { id: dto.siteId, userId },
     });
     if (!site) {
       throw new NotFoundException(`Site with id "${dto.siteId}" not found`);
@@ -72,8 +73,8 @@ export class ComicSitesService {
    * tela de detalhe do site exibe (status, capítulo e "lido há X").
    * Com `siteId`, a existência do site é validada antes (404).
    */
-  async findAll(siteId?: string) {
-    let filter: { siteId: string } | undefined;
+  async findAll(siteId: string | undefined, userId: string) {
+    let filter: Prisma.ComicSiteWhereInput = { comic: { userId } };
 
     if (siteId !== undefined) {
       if (typeof siteId !== 'string' || siteId.trim().length === 0) {
@@ -81,8 +82,8 @@ export class ComicSitesService {
       }
 
       const normalizedSiteId = siteId.trim();
-      const site = await this.prisma.site.findUnique({
-        where: { id: normalizedSiteId },
+      const site = await this.prisma.site.findFirst({
+        where: { id: normalizedSiteId, userId },
       });
       if (!site) {
         throw new NotFoundException(
@@ -90,7 +91,7 @@ export class ComicSitesService {
         );
       }
 
-      filter = { siteId: normalizedSiteId };
+      filter = { ...filter, siteId: normalizedSiteId };
     }
 
     return this.prisma.comicSite.findMany({
@@ -102,9 +103,9 @@ export class ComicSitesService {
     });
   }
 
-  async findOne(id: string) {
-    const comicSite = await this.prisma.comicSite.findUnique({
-      where: { id },
+  async findOne(id: string, userId: string) {
+    const comicSite = await this.prisma.comicSite.findFirst({
+      where: { id, comic: { userId } },
       include: {
         comic: true,
         site: true,
@@ -118,15 +119,15 @@ export class ComicSitesService {
     return comicSite;
   }
 
-  async update(id: string, dto: UpdateComicSiteDto) {
-    await this.findOne(id);
+  async update(id: string, dto: UpdateComicSiteDto, userId: string) {
+    await this.findOne(id, userId);
 
     if (dto.comicId !== undefined) {
       if (typeof dto.comicId !== 'string' || dto.comicId.trim().length === 0) {
         throw new BadRequestException('comicId must be a non-empty string');
       }
-      const comic = await this.prisma.comic.findUnique({
-        where: { id: dto.comicId },
+      const comic = await this.prisma.comic.findFirst({
+        where: { id: dto.comicId, userId },
       });
       if (!comic) {
         throw new NotFoundException(`Comic with id "${dto.comicId}" not found`);
@@ -137,8 +138,8 @@ export class ComicSitesService {
       if (typeof dto.siteId !== 'string' || dto.siteId.trim().length === 0) {
         throw new BadRequestException('siteId must be a non-empty string');
       }
-      const site = await this.prisma.site.findUnique({
-        where: { id: dto.siteId },
+      const site = await this.prisma.site.findFirst({
+        where: { id: dto.siteId, userId },
       });
       if (!site) {
         throw new NotFoundException(`Site with id "${dto.siteId}" not found`);
@@ -186,18 +187,13 @@ export class ComicSitesService {
     }
   }
 
-  async remove(id: string) {
-    try {
-      await this.prisma.comicSite.delete({ where: { id } });
-    } catch (error: unknown) {
-      if (
-        error instanceof Error &&
-        'code' in error &&
-        (error as { code: string }).code === 'P2025'
-      ) {
-        throw new NotFoundException(`ComicSite with id "${id}" not found`);
-      }
-      throw error;
+  async remove(id: string, userId: string) {
+    const deleted = await this.prisma.comicSite.deleteMany({
+      where: { id, comic: { userId } },
+    });
+
+    if (deleted.count === 0) {
+      throw new NotFoundException(`ComicSite with id "${id}" not found`);
     }
   }
 }

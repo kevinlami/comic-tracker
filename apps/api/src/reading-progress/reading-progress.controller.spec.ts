@@ -3,6 +3,8 @@ import { ReadingProgressController } from './reading-progress.controller';
 import { ReadingProgressService } from './reading-progress.service';
 import { CreateReadingProgressDto } from './dto/create-reading-progress.dto';
 
+const USER = { id: 'user-1', email: 'user@example.com', name: null, avatar: null };
+
 describe('ReadingProgressController', () => {
   let controller: ReadingProgressController;
   let service: {
@@ -62,9 +64,9 @@ describe('ReadingProgressController', () => {
 
       service.create.mockResolvedValue(expected);
 
-      const result = await controller.create(dto);
+      const result = await controller.create(dto, USER);
 
-      expect(service.create).toHaveBeenCalledWith(dto);
+      expect(service.create).toHaveBeenCalledWith(dto, 'user-1');
       expect(result).toEqual(expected);
     });
   });
@@ -77,7 +79,7 @@ describe('ReadingProgressController', () => {
       ];
       service.findAll.mockResolvedValue(items);
 
-      const result = await controller.findAll();
+      const result = await controller.findAll(undefined, USER);
 
       expect(result).toEqual(items);
     });
@@ -85,7 +87,7 @@ describe('ReadingProgressController', () => {
     it('should return empty array when no ReadingProgress', async () => {
       service.findAll.mockResolvedValue([]);
 
-      const result = await controller.findAll();
+      const result = await controller.findAll(undefined, USER);
 
       expect(result).toEqual([]);
     });
@@ -93,9 +95,9 @@ describe('ReadingProgressController', () => {
     it('should forward the status filter to the service', async () => {
       service.findAll.mockResolvedValue([]);
 
-      await controller.findAll('READING');
+      await controller.findAll('READING', USER);
 
-      expect(service.findAll).toHaveBeenCalledWith('READING');
+      expect(service.findAll).toHaveBeenCalledWith('READING', 'user-1');
     });
   });
 
@@ -110,16 +112,16 @@ describe('ReadingProgressController', () => {
 
       service.findOneByComicId.mockResolvedValue(item);
 
-      const result = await controller.findOne('comic-1');
+      const result = await controller.findOne('comic-1', USER);
 
-      expect(service.findOneByComicId).toHaveBeenCalledWith('comic-1');
+      expect(service.findOneByComicId).toHaveBeenCalledWith('comic-1', 'user-1');
       expect(result).toEqual(item);
     });
 
     it('should propagate NotFoundException from service', async () => {
       service.findOneByComicId.mockRejectedValue(new Error('Not found'));
 
-      await expect(controller.findOne('nonexistent')).rejects.toThrow('Not found');
+      await expect(controller.findOne('nonexistent', USER)).rejects.toThrow('Not found');
     });
   });
 
@@ -135,9 +137,9 @@ describe('ReadingProgressController', () => {
 
       service.update.mockResolvedValue(updated);
 
-      const result = await controller.update('comic-1', dto);
+      const result = await controller.update('comic-1', dto, USER);
 
-      expect(service.update).toHaveBeenCalledWith('comic-1', dto);
+      expect(service.update).toHaveBeenCalledWith('comic-1', dto, 'user-1');
       expect(result).toEqual(updated);
     });
 
@@ -145,7 +147,7 @@ describe('ReadingProgressController', () => {
       service.update.mockRejectedValue(new Error('Not found'));
 
       await expect(
-        controller.update('nonexistent', { status: 'READING' }),
+        controller.update('nonexistent', { status: 'READING' }, USER),
       ).rejects.toThrow('Not found');
     });
 
@@ -153,7 +155,7 @@ describe('ReadingProgressController', () => {
       service.update.mockRejectedValue(new Error('Conflict'));
 
       await expect(
-        controller.update('comic-1', { status: 'READING' }),
+        controller.update('comic-1', { status: 'READING' }, USER),
       ).rejects.toThrow('Conflict');
     });
   });
@@ -175,9 +177,9 @@ describe('ReadingProgressController', () => {
 
       service.upsert.mockResolvedValue(expected);
 
-      const result = await controller.upsert('comic-1', dto);
+      const result = await controller.upsert('comic-1', dto, USER);
 
-      expect(service.upsert).toHaveBeenCalledWith('comic-1', dto);
+      expect(service.upsert).toHaveBeenCalledWith('comic-1', dto, 'user-1');
       expect(result).toEqual(expected);
     });
 
@@ -185,7 +187,7 @@ describe('ReadingProgressController', () => {
       service.upsert.mockRejectedValue(new Error('Not found'));
 
       await expect(
-        controller.upsert('nonexistent', { currentChapterNumber: '1' }),
+        controller.upsert('nonexistent', { currentChapterNumber: '1' }, USER),
       ).rejects.toThrow('Not found');
     });
   });
@@ -194,24 +196,24 @@ describe('ReadingProgressController', () => {
     it('should delete a ReadingProgress and return void', async () => {
       service.remove.mockResolvedValue(undefined);
 
-      const result = await controller.remove('comic-1');
+      const result = await controller.remove('comic-1', USER);
 
-      expect(service.remove).toHaveBeenCalledWith('comic-1');
+      expect(service.remove).toHaveBeenCalledWith('comic-1', 'user-1');
       expect(result).toBeUndefined();
     });
 
     it('should call service with correct comicId', async () => {
       service.remove.mockResolvedValue(undefined);
 
-      await controller.remove('my-comic-id');
+      await controller.remove('my-comic-id', USER);
 
-      expect(service.remove).toHaveBeenCalledWith('my-comic-id');
+      expect(service.remove).toHaveBeenCalledWith('my-comic-id', 'user-1');
     });
 
     it('should propagate NotFoundException from service', async () => {
       service.remove.mockRejectedValue(new Error('Not found'));
 
-      await expect(controller.remove('nonexistent')).rejects.toThrow('Not found');
+      await expect(controller.remove('nonexistent', USER)).rejects.toThrow('Not found');
     });
   });
 });

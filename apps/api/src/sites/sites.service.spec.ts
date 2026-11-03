@@ -13,9 +13,9 @@ describe('SitesService', () => {
     site: {
       create: jest.Mock;
       findMany: jest.Mock;
-      findUnique: jest.Mock;
+      findFirst: jest.Mock;
       update: jest.Mock;
-      delete: jest.Mock;
+      deleteMany: jest.Mock;
     };
   };
 
@@ -24,9 +24,9 @@ describe('SitesService', () => {
       site: {
         create: jest.fn(),
         findMany: jest.fn(),
-        findUnique: jest.fn(),
+        findFirst: jest.fn(),
         update: jest.fn(),
-        delete: jest.fn(),
+        deleteMany: jest.fn(),
       },
     };
 
@@ -58,10 +58,11 @@ describe('SitesService', () => {
 
       prisma.site.create.mockResolvedValue(expected);
 
-      const result = await service.create(dto);
+      const result = await service.create(dto, 'user-1');
 
       expect(prisma.site.create).toHaveBeenCalledWith({
         data: {
+          userId: 'user-1',
           name: 'MangaPlus',
           baseUrl: 'https://mangaplus.shueisha.co.jp',
           isActive: undefined,
@@ -80,10 +81,11 @@ describe('SitesService', () => {
 
       prisma.site.create.mockResolvedValue(expected);
 
-      const result = await service.create(dto);
+      const result = await service.create(dto, 'user-1');
 
       expect(prisma.site.create).toHaveBeenCalledWith({
         data: {
+          userId: 'user-1',
           name: 'MangaPlus',
           baseUrl: 'https://mangaplus.shueisha.co.jp',
           isActive: false,
@@ -96,10 +98,11 @@ describe('SitesService', () => {
       const dto = { name: '  MangaPlus  ', baseUrl: '  https://example.com  ' };
       prisma.site.create.mockResolvedValue({ id: '1', name: 'MangaPlus', baseUrl: 'https://example.com' });
 
-      await service.create(dto);
+      await service.create(dto, 'user-1');
 
       expect(prisma.site.create).toHaveBeenCalledWith({
         data: {
+          userId: 'user-1',
           name: 'MangaPlus',
           baseUrl: 'https://example.com',
           isActive: undefined,
@@ -109,7 +112,7 @@ describe('SitesService', () => {
 
     it('should throw BadRequestException when dto is undefined', async () => {
       try {
-        await service.create(undefined as unknown as { name: string; baseUrl: string });
+        await service.create(undefined as unknown as { name: string; baseUrl: string }, 'user-1');
         expect(true).toBe(false);
       } catch (error) {
         expect(error).toBeInstanceOf(BadRequestException);
@@ -118,7 +121,7 @@ describe('SitesService', () => {
 
     it('should throw BadRequestException when name is empty', async () => {
       try {
-        await service.create({ name: '', baseUrl: 'https://example.com' });
+        await service.create({ name: '', baseUrl: 'https://example.com' }, 'user-1');
         expect(true).toBe(false);
       } catch (error) {
         expect(error).toBeInstanceOf(BadRequestException);
@@ -127,7 +130,7 @@ describe('SitesService', () => {
 
     it('should throw BadRequestException when name is only whitespace', async () => {
       try {
-        await service.create({ name: '   ', baseUrl: 'https://example.com' });
+        await service.create({ name: '   ', baseUrl: 'https://example.com' }, 'user-1');
         expect(true).toBe(false);
       } catch (error) {
         expect(error).toBeInstanceOf(BadRequestException);
@@ -136,7 +139,7 @@ describe('SitesService', () => {
 
     it('should throw BadRequestException when baseUrl is empty', async () => {
       try {
-        await service.create({ name: 'Test', baseUrl: '' });
+        await service.create({ name: 'Test', baseUrl: '' }, 'user-1');
         expect(true).toBe(false);
       } catch (error) {
         expect(error).toBeInstanceOf(BadRequestException);
@@ -145,7 +148,7 @@ describe('SitesService', () => {
 
     it('should throw BadRequestException when baseUrl is only whitespace', async () => {
       try {
-        await service.create({ name: 'Test', baseUrl: '   ' });
+        await service.create({ name: 'Test', baseUrl: '   ' }, 'user-1');
         expect(true).toBe(false);
       } catch (error) {
         expect(error).toBeInstanceOf(BadRequestException);
@@ -158,7 +161,7 @@ describe('SitesService', () => {
           name: 'Test',
           baseUrl: 'https://example.com',
           isActive: 'yes' as unknown as boolean,
-        });
+        }, 'user-1');
         expect(true).toBe(false);
       } catch (error) {
         expect(error).toBeInstanceOf(BadRequestException);
@@ -174,7 +177,7 @@ describe('SitesService', () => {
       prisma.site.create.mockRejectedValue(prismaError);
 
       try {
-        await service.create({ name: 'MangaPlus', baseUrl: 'https://example.com' });
+        await service.create({ name: 'MangaPlus', baseUrl: 'https://example.com' }, 'user-1');
         expect(true).toBe(false);
       } catch (error) {
         expect(error).toBeInstanceOf(ConflictException);
@@ -189,7 +192,7 @@ describe('SitesService', () => {
       prisma.site.create.mockRejectedValue(dbError);
 
       try {
-        await service.create({ name: 'Test', baseUrl: 'https://example.com' });
+        await service.create({ name: 'Test', baseUrl: 'https://example.com' }, 'user-1');
         expect(true).toBe(false);
       } catch (error) {
         expect(error).toBeInstanceOf(Error);
@@ -202,10 +205,11 @@ describe('SitesService', () => {
     it('should return an empty array when no sites exist', async () => {
       prisma.site.findMany.mockResolvedValue([]);
 
-      const result = await service.findAll();
+      const result = await service.findAll('user-1');
 
       expect(result).toEqual([]);
       expect(prisma.site.findMany).toHaveBeenCalledWith({
+        where: { userId: 'user-1' },
         orderBy: { name: 'asc' },
       });
     });
@@ -217,7 +221,7 @@ describe('SitesService', () => {
       ];
       prisma.site.findMany.mockResolvedValue(sites);
 
-      const result = await service.findAll();
+      const result = await service.findAll('user-1');
 
       expect(result).toEqual(sites);
     });
@@ -234,27 +238,27 @@ describe('SitesService', () => {
         updatedAt: new Date(),
       };
 
-      prisma.site.findUnique.mockResolvedValue(site);
+      prisma.site.findFirst.mockResolvedValue(site);
 
-      const result = await service.findOne('uuid-1');
+      const result = await service.findOne('uuid-1', 'user-1');
 
-      expect(prisma.site.findUnique).toHaveBeenCalledWith({
-        where: { id: 'uuid-1' },
+      expect(prisma.site.findFirst).toHaveBeenCalledWith({
+        where: { userId: 'user-1',  id: 'uuid-1' },
       });
       expect(result).toEqual(site);
     });
 
     it('should throw NotFoundException when site is not found', async () => {
-      prisma.site.findUnique.mockResolvedValue(null);
+      prisma.site.findFirst.mockResolvedValue(null);
 
       try {
-        await service.findOne('nonexistent-id');
+        await service.findOne('nonexistent-id', 'user-1');
         expect(true).toBe(false);
       } catch (error) {
         expect(error).toBeInstanceOf(NotFoundException);
       }
-      expect(prisma.site.findUnique).toHaveBeenCalledWith({
-        where: { id: 'nonexistent-id' },
+      expect(prisma.site.findFirst).toHaveBeenCalledWith({
+        where: { userId: 'user-1',  id: 'nonexistent-id' },
       });
     });
   });
@@ -270,18 +274,19 @@ describe('SitesService', () => {
     };
 
     beforeEach(() => {
-      prisma.site.findUnique.mockResolvedValue(existingSite);
+      prisma.site.findFirst.mockResolvedValue(existingSite);
     });
 
     it('should update only name', async () => {
       const updated = { ...existingSite, name: 'New Name' };
       prisma.site.update.mockResolvedValue(updated);
 
-      const result = await service.update('uuid-1', { name: 'New Name' });
+      const result = await service.update('uuid-1', { name: 'New Name' }, 'user-1');
 
       expect(prisma.site.update).toHaveBeenCalledWith({
         where: { id: 'uuid-1' },
-        data: { name: 'New Name' },
+        data: {
+          name: 'New Name' },
       });
       expect(result).toEqual(updated);
     });
@@ -292,11 +297,12 @@ describe('SitesService', () => {
 
       const result = await service.update('uuid-1', {
         baseUrl: 'https://new-url.com',
-      });
+      }, 'user-1');
 
       expect(prisma.site.update).toHaveBeenCalledWith({
         where: { id: 'uuid-1' },
-        data: { baseUrl: 'https://new-url.com' },
+        data: {
+          baseUrl: 'https://new-url.com' },
       });
       expect(result).toEqual(updated);
     });
@@ -305,11 +311,12 @@ describe('SitesService', () => {
       const updated = { ...existingSite, isActive: false };
       prisma.site.update.mockResolvedValue(updated);
 
-      const result = await service.update('uuid-1', { isActive: false });
+      const result = await service.update('uuid-1', { isActive: false }, 'user-1');
 
       expect(prisma.site.update).toHaveBeenCalledWith({
         where: { id: 'uuid-1' },
-        data: { isActive: false },
+        data: {
+          isActive: false },
       });
       expect(result).toEqual(updated);
     });
@@ -327,11 +334,12 @@ describe('SitesService', () => {
         name: 'New Name',
         baseUrl: 'https://new-url.com',
         isActive: false,
-      });
+      }, 'user-1');
 
       expect(prisma.site.update).toHaveBeenCalledWith({
         where: { id: 'uuid-1' },
         data: {
+          
           name: 'New Name',
           baseUrl: 'https://new-url.com',
           isActive: false,
@@ -343,7 +351,7 @@ describe('SitesService', () => {
     it('should not send omitted fields to prisma update', async () => {
       prisma.site.update.mockResolvedValue(existingSite);
 
-      await service.update('uuid-1', { name: 'New Name' });
+      await service.update('uuid-1', { name: 'New Name' }, 'user-1');
 
       const callData = prisma.site.update.mock.calls[0][0].data;
       expect(Object.keys(callData)).toEqual(['name']);
@@ -355,11 +363,12 @@ describe('SitesService', () => {
       await service.update('uuid-1', {
         name: '  Trimmed  ',
         baseUrl: '  https://trimmed.com  ',
-      });
+      }, 'user-1');
 
       expect(prisma.site.update).toHaveBeenCalledWith({
         where: { id: 'uuid-1' },
         data: {
+          
           name: 'Trimmed',
           baseUrl: 'https://trimmed.com',
         },
@@ -367,10 +376,10 @@ describe('SitesService', () => {
     });
 
     it('should throw NotFoundException for nonexistent id', async () => {
-      prisma.site.findUnique.mockResolvedValue(null);
+      prisma.site.findFirst.mockResolvedValue(null);
 
       try {
-        await service.update('nonexistent', { name: 'Test' });
+        await service.update('nonexistent', { name: 'Test' }, 'user-1');
         expect(true).toBe(false);
       } catch (error) {
         expect(error).toBeInstanceOf(NotFoundException);
@@ -379,7 +388,7 @@ describe('SitesService', () => {
 
     it('should throw BadRequestException when name is empty', async () => {
       try {
-        await service.update('uuid-1', { name: '' });
+        await service.update('uuid-1', { name: '' }, 'user-1');
         expect(true).toBe(false);
       } catch (error) {
         expect(error).toBeInstanceOf(BadRequestException);
@@ -388,7 +397,7 @@ describe('SitesService', () => {
 
     it('should throw BadRequestException when baseUrl is empty', async () => {
       try {
-        await service.update('uuid-1', { baseUrl: '' });
+        await service.update('uuid-1', { baseUrl: '' }, 'user-1');
         expect(true).toBe(false);
       } catch (error) {
         expect(error).toBeInstanceOf(BadRequestException);
@@ -399,7 +408,7 @@ describe('SitesService', () => {
       try {
         await service.update('uuid-1', {
           isActive: 'yes' as unknown as boolean,
-        });
+        }, 'user-1');
         expect(true).toBe(false);
       } catch (error) {
         expect(error).toBeInstanceOf(BadRequestException);
@@ -416,7 +425,7 @@ describe('SitesService', () => {
       );
 
       try {
-        await service.update('uuid-1', { name: 'Existing Name' });
+        await service.update('uuid-1', { name: 'Existing Name' }, 'user-1');
         expect(true).toBe(false);
       } catch (error) {
         expect(error).toBeInstanceOf(ConflictException);
@@ -432,7 +441,7 @@ describe('SitesService', () => {
       );
 
       try {
-        await service.update('uuid-1', { name: 'Test' });
+        await service.update('uuid-1', { name: 'Test' }, 'user-1');
         expect(true).toBe(false);
       } catch (error) {
         expect(error).toBeInstanceOf(Error);
@@ -443,31 +452,27 @@ describe('SitesService', () => {
 
   describe('remove', () => {
     it('should delete an existing site', async () => {
-      prisma.site.delete.mockResolvedValue(undefined);
+      prisma.site.deleteMany.mockResolvedValue({ count: 1 });
 
-      await service.remove('uuid-1');
+      await service.remove('uuid-1', 'user-1');
 
-      expect(prisma.site.delete).toHaveBeenCalledWith({
-        where: { id: 'uuid-1' },
+      expect(prisma.site.deleteMany).toHaveBeenCalledWith({
+        where: { userId: 'user-1',  id: 'uuid-1' },
       });
     });
 
     it('should throw NotFoundException when site does not exist', async () => {
-      const prismaError = Object.assign(
-        new Error('Record to delete does not exist'),
-        { code: 'P2025', clientVersion: '7.0.0' },
-      );
-      prisma.site.delete.mockRejectedValue(prismaError);
+      prisma.site.deleteMany.mockResolvedValue({ count: 0 });
 
       try {
-        await service.remove('nonexistent-id');
+        await service.remove('nonexistent-id', 'user-1');
         expect(true).toBe(false);
       } catch (error) {
         expect(error).toBeInstanceOf(NotFoundException);
       }
 
-      expect(prisma.site.delete).toHaveBeenCalledWith({
-        where: { id: 'nonexistent-id' },
+      expect(prisma.site.deleteMany).toHaveBeenCalledWith({
+        where: { userId: 'user-1',  id: 'nonexistent-id' },
       });
     });
 
@@ -476,10 +481,10 @@ describe('SitesService', () => {
         code: 'P1001',
         clientVersion: '7.0.0',
       });
-      prisma.site.delete.mockRejectedValue(dbError);
+      prisma.site.deleteMany.mockRejectedValue(dbError);
 
       try {
-        await service.remove('uuid-1');
+        await service.remove('uuid-1', 'user-1');
         expect(true).toBe(false);
       } catch (error) {
         expect(error).toBeInstanceOf(Error);

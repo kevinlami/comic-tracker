@@ -22,14 +22,21 @@ Fluxo final:
 
 ---
 
-## 1. Banco de dados no Neon
+## 1. Banco de dados no Neon — ✅ CONCLUÍDO
 
-1. Crie um projeto no [Neon](https://neon.tech) e abra o branch
-   "main" → **Connect** → pooling **serverless driver**.
-2. Copie a `DATABASE_URL` (formato `postgresql://...`).
-   Recomendação Neon: use a URL **com pooling** (`-pooler`) para o
-   Prisma na região da API.
-3. Guarde essa string — vai para o Render.
+Já feito (2026-11-03) via CLI Neon:
+- Projeto `curly-violet-16262427` (org `org-purple-shadow-79143219`), branch `production`.
+- `neon init` + `neon deploy` (serviço postgres) criaram `.neon`, `neon.ts`
+  e puxaram `DATABASE_URL` (pooled), `DATABASE_URL_UNPOOLED`, `NEON_BRANCH`
+  para o `.env.local` na raiz.
+- `apps/api/.env`: `DATABASE_URL` = URL pooled do Neon (tráfego da app).
+- **Dados migrados**: `pg_restore` do dump local (`C:\Users\pichau\comic_tracker.dump`)
+  restaurou os dados no Neon; contagens confirmadas (2/285/67/301/94).
+  Migrations aplicadas (`prisma migrate deploy` → "No pending migrations").
+
+> Nota Prisma 7: `directUrl` foi **removido** (nem schema nem config aceitam).
+> Para novas migrations aponte `DATABASE_URL` para `DATABASE_URL_UNPOOLED`.
+> Obtendo as URLs de novo: `neon env pull`.
 
 ---
 

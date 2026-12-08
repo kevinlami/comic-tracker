@@ -2,12 +2,12 @@
 
 Este guia leva o Comic Tracker para a internet com custo zero
 (planos grátis): frontend em **Vercel**, API em **Render**, banco em
-**Neon**, e login com **Google OAuth**.
+**Supabase**, e login com **Google OAuth**.
 
 Fluxo final:
 
 ```
-[Browser]  →  Vercel (Next.js web)  →  Render (API NestJS)  →  Neon (PostgreSQL)
+[Browser]  →  Vercel (Next.js web)  →  Render (API NestJS)  →  Supabase (PostgreSQL)
    ↑________________ login Google OAuth (Google Cloud Console)
 ```
 
@@ -17,26 +17,58 @@ Fluxo final:
 
 - Repositório Git com todo o código (o deploy importa de um repositório
   GitHub/GitLab).
-- Contas nas plataformas: Vercel, Render e Neon (todas com plano grátis).
+- Contas nas plataformas: Vercel, Render e Supabase (todas com plano grátis).
 - Um projeto no **Google Cloud Console** para gerar as credenciais OAuth.
 
 ---
 
-## 1. Banco de dados no Neon — ✅ CONCLUÍDO
+## 1. Banco de dados no Supabase
 
-Já feito (2026-11-03) via CLI Neon:
-- Projeto `curly-violet-16262427` (org `org-purple-shadow-79143219`), branch `production`.
-- `neon init` + `neon deploy` (serviço postgres) criaram `.neon`, `neon.ts`
-  e puxaram `DATABASE_URL` (pooled), `DATABASE_URL_UNPOOLED`, `NEON_BRANCH`
-  para o `.env.local` na raiz.
-- `apps/api/.env`: `DATABASE_URL` = URL pooled do Neon (tráfego da app).
-- **Dados migrados**: `pg_restore` do dump local (`C:\Users\pichau\comic_tracker.dump`)
-  restaurou os dados no Neon; contagens confirmadas (2/285/67/301/94).
-  Migrations aplicadas (`prisma migrate deploy` → "No pending migrations").
+> Histórico: o banco ficou no Neon de 2026-11-03 até a migração para o
+> Supabase. A app usa Postgres puro (Prisma + `@prisma/adapter-pg`), então
+> a troca de provedor só muda a `DATABASE_URL`.
 
-> Nota Prisma 7: `directUrl` foi **removido** (nem schema nem config aceitam).
-> Para novas migrations aponte `DATABASE_URL` para `DATABASE_URL_UNPOOLED`.
-> Obtendo as URLs de novo: `neon env pull`.
+### 1.1 Criar o projeto
+
+1. No [Supabase](https://supabase.com), **New project** (região
+   `South America (São Paulo)`, a mesma do Neon/Render se possível).
+   Guarde a senha do banco.
+2. **Desative a Data API** (Project Settings → Data API → desligar).
+   O Supabase expõe o schema `public` via REST com a chave `anon`; como
+   a app não usa a Data API nem RLS, deixá-la ligada exporia as tabelas.
+3. **Connect → Connection string → Session pooler**: copie a URL e acrescente
+   `?uselibpqcompat=true&sslmode=require` (ver `apps/api/.env.example`).
+   - Use o *Session pooler* (porta 5432): a conexão direta
+     (`db.<ref>.supabase.co`) é só IPv6 e não funciona no Render; o
+     *Transaction pooler* (6543) não é adequado para migrations.
+
+### 1.2 Copiar os dados do Neon
+
+Requer `pg_dump`/`pg_restore` (PostgreSQL client ≥ versão do servidor;
+instalador do PostgreSQL ou `scoop install postgresql`). Use a URL
+**direta** (sem `-pooler`) do Neon como origem:
+
+```bash
+# 1. Dump do Neon (schema public: tabelas + _prisma_migrations + dados)
+pg_dump "<NEON_URL_SEM_POOLER>" --schema=public --no-owner --no-privileges -Fc -f comic_tracker.dump
+
+# 2. Restore no Supabase
+pg_restore -d "<SUPABASE_SESSION_POOLER_URL>" --no-owner --no-privileges comic_tracker.dump
+```
+
+> `schema "public" already exists` no restore é esperado e pode ser ignorado.
+> Nas URLs passadas ao `pg_dump`/`pg_restore` use só `?sslmode=require`
+> (o `uselibpqcompat` é parâmetro do driver Node, não do libpq).
+
+### 1.3 Validar e trocar
+
+1. Aponte `DATABASE_URL` (`apps/api/.env`) para o Supabase e rode
+   `pnpm --filter api exec prisma migrate deploy` → deve responder
+   "No pending migrations".
+2. Compare as contagens de linhas das tabelas entre Neon e Supabase
+   (Supabase → Table Editor, ou `select count(*)` em cada tabela).
+3. Atualize `DATABASE_URL` no Render (passo 2) e faça redeploy.
+4. Teste login e acervo online. Só então apague o projeto Neon.
 
 ---
 
@@ -54,7 +86,7 @@ Já feito (2026-11-03) via CLI Neon:
 3. **Environment Variables** (seção *Environment*):
    | Variável | Valor |
    |---|---|
-   | `DATABASE_URL` | a URL do Neon (passo 1) |
+   | `DATABASE_URL` | a URL do Supabase — Session pooler (passo 1) |
    | `PORT` | `3000` |
    | `CORS_ORIGINS` | `https://seu-app.vercel.app` (domínio do web) |
    | `AUTH_SECRET` | **a mesma secret do web** — veja passo 4 |
@@ -103,9 +135,9 @@ Já feito (2026-11-03) via CLI Neon:
 
 ## 5. Migrações e seed
 
-Com o banco Neon já conectado na API do Render, aplique as migrations e o
+Com o banco Supabase já conectado na API do Render, aplique as migrations e o
 seed no **ambiente local** (mais simples) ou via um script/CI no Render
-executando com a `DATABASE_URL` do Neon:
+executando com a `DATABASE_URL` do Supabase:
 
 ```bash
 pnpm db:generate
@@ -127,7 +159,7 @@ pnpm --filter api db:adopt seuemail@gmail.com
 ```
 
 Esse script move os registros "órfãos" (sem `userId`) para o seu usuário.
-Rode-o apontando a `DATABASE_URL` do Neon. Execute **antes** de novos
+Rode-o apontando a `DATABASE_URL` do Supabase. Execute **antes** de novos
 cadastros online para não misturar dados.
 
 ---

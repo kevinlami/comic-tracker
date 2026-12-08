@@ -26,9 +26,5 @@
   "type": "module",
   "devDependencies": {
     "concurrently": "^10.0.5"
-  },
-  "dependencies": {
-    "@neon/config": "^1.10.0",
-    "@neon/env": "^1.6.8"
   }
 }

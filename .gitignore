@@ -7,6 +7,8 @@
 /apps/api/.env
 /apps/web/.env
 /apps/web/.next
+# Gerado pelo Next.js a cada dev/build (o conteúdo alterna entre os dois)
+/apps/web/next-env.d.ts
 /apps/api/dist
 
 # TypeScript build cache

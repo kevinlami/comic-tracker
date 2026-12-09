@@ -212,8 +212,7 @@ executáveis de duplo clique na raiz:
 - `parar-comic-tracker.bat` — fecha a API e a Web e para o PostgreSQL.
 
 Há também um atalho **"Comic Tracker"** na área de trabalho apontando para
-o `iniciar-comic-tracker.bat`, e o cabeçalho do app tem um botão **"Sair"**
-que encerra o projeto (API, Web e PostgreSQL) direto da interface.
+o `iniciar-comic-tracker.bat`. Para desligar, use o `parar-comic-tracker.bat`.
 
 Na primeira execução, o Windows pede permissão de administrador
 (necessária para editar o arquivo `hosts` e controlar o serviço do

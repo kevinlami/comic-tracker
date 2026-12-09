@@ -2,7 +2,6 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { auth } from "@/lib/auth";
 import { MainNav } from "@/components/main-nav";
-import { ShutdownButton } from "@/components/shutdown-button";
 import { signOutAction } from "./actions";
 
 /**
@@ -54,10 +53,9 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
                 type="submit"
                 className="text-label-md text-on-surface-variant hover:text-primary transition-colors rounded focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2"
               >
-                Sair
+                Deslogar
               </button>
             </form>
-            <ShutdownButton />
           </div>
         </div>
       </header>

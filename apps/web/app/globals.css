@@ -98,6 +98,24 @@ body {
   font-family: var(--font-sans);
 }
 
+/*
+ * O Tailwind 4 removeu o cursor pointer padrão dos botões. Restaura para
+ * todos os links e botões clicáveis (desabilitados ficam com o cursor padrão).
+ * Em @layer base para que utilitários como `cursor-not-allowed` sobrescrevam.
+ */
+@layer base {
+  a[href],
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]),
+  summary,
+  label[for],
+  input[type="submit"]:not(:disabled),
+  input[type="button"]:not(:disabled),
+  input[type="reset"]:not(:disabled) {
+    cursor: pointer;
+  }
+}
+
 ::selection {
   background-color: var(--color-primary-container);
   color: var(--color-on-primary-container);

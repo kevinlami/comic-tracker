@@ -4,10 +4,10 @@ import {
   NotFoundException,
   ConflictException,
 } from '@nestjs/common';
-import { PrismaService } from '../prisma/prisma.service';
-import { CreateComicSiteDto } from './dto/create-comic-site.dto';
-import { UpdateComicSiteDto } from './dto/update-comic-site.dto';
-import { Prisma } from '../generated/client';
+import { PrismaService } from '../prisma/prisma.service.js';
+import { CreateComicSiteDto } from './dto/create-comic-site.dto.js';
+import { UpdateComicSiteDto } from './dto/update-comic-site.dto.js';
+import { Prisma } from '../generated/client.js';
 
 @Injectable()
 export class ComicSitesService {

@@ -4,7 +4,7 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import type { Request } from 'express';
-import type { RequestUser } from './request-user';
+import type { RequestUser } from './request-user.js';
 
 /**
  * Injeta o usuário autenticado (adicionado pelo `AuthGuard`) no handler.

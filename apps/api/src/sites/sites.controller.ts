@@ -9,11 +9,11 @@ import {
   HttpCode,
   HttpStatus,
 } from '@nestjs/common';
-import { SitesService } from './sites.service';
-import { CreateSiteDto } from './dto/create-site.dto';
-import { UpdateSiteDto } from './dto/update-site.dto';
-import { CurrentUser } from '../auth/current-user.decorator';
-import type { RequestUser } from '../auth/request-user';
+import { SitesService } from './sites.service.js';
+import { CreateSiteDto } from './dto/create-site.dto.js';
+import { UpdateSiteDto } from './dto/update-site.dto.js';
+import { CurrentUser } from '../auth/current-user.decorator.js';
+import type { RequestUser } from '../auth/request-user.js';
 
 @Controller('sites')
 export class SitesController {

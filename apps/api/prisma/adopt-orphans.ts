@@ -10,7 +10,7 @@
  * `tsx`), usando `findUnique` + `create` + `updateMany` na ordem.
  */
 import { PrismaPg } from '@prisma/adapter-pg';
-import { PrismaClient } from '../src/generated/client';
+import { PrismaClient } from '../src/generated/client.js';
 
 const email = process.env.ADOPT_EMAIL ?? process.argv[2];
 

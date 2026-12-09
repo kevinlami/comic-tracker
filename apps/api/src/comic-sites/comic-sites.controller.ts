@@ -10,11 +10,11 @@ import {
   HttpCode,
   HttpStatus,
 } from '@nestjs/common';
-import { ComicSitesService } from './comic-sites.service';
-import { CreateComicSiteDto } from './dto/create-comic-site.dto';
-import { UpdateComicSiteDto } from './dto/update-comic-site.dto';
-import { CurrentUser } from '../auth/current-user.decorator';
-import type { RequestUser } from '../auth/request-user';
+import { ComicSitesService } from './comic-sites.service.js';
+import { CreateComicSiteDto } from './dto/create-comic-site.dto.js';
+import { UpdateComicSiteDto } from './dto/update-comic-site.dto.js';
+import { CurrentUser } from '../auth/current-user.decorator.js';
+import type { RequestUser } from '../auth/request-user.js';
 
 @Controller('comic-sites')
 export class ComicSitesController {

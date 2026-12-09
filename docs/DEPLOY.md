@@ -1,13 +1,13 @@
 # Deploy da aplicação online
 
 Este guia leva o Comic Tracker para a internet com custo zero
-(planos grátis): frontend em **Vercel**, API em **Render**, banco em
+(planos grátis): frontend e API em **Vercel** (dois projetos), banco em
 **Supabase**, e login com **Google OAuth**.
 
 Fluxo final:
 
 ```
-[Browser]  →  Vercel (Next.js web)  →  Render (API NestJS)  →  Supabase (PostgreSQL)
+[Browser]  →  Vercel (Next.js web)  →  Vercel (API NestJS)  →  Supabase (PostgreSQL)
    ↑________________ login Google OAuth (Google Cloud Console)
 ```
 
@@ -17,7 +17,7 @@ Fluxo final:
 
 - Repositório Git com todo o código (o deploy importa de um repositório
   GitHub/GitLab).
-- Contas nas plataformas: Vercel, Render e Supabase (todas com plano grátis).
+- Contas nas plataformas: Vercel e Supabase (ambas com plano grátis).
 - Um projeto no **Google Cloud Console** para gerar as credenciais OAuth.
 
 ---
@@ -26,21 +26,26 @@ Fluxo final:
 
 > Histórico: o banco ficou no Neon de 2026-11-03 até a migração para o
 > Supabase. A app usa Postgres puro (Prisma + `@prisma/adapter-pg`), então
-> a troca de provedor só muda a `DATABASE_URL`.
+> a troca de provedor só muda a `DATABASE_URL`. A API ficou no Render até a
+> ida para a Vercel (decisão `docs/decisions/0005`).
 
 ### 1.1 Criar o projeto
 
 1. No [Supabase](https://supabase.com), **New project** (região
-   `South America (São Paulo)`, a mesma do Neon/Render se possível).
+   `South America (São Paulo)`, ou a mais próxima da Vercel, ex.: `us-east`).
    Guarde a senha do banco.
 2. **Desative a Data API** (Project Settings → Data API → desligar).
    O Supabase expõe o schema `public` via REST com a chave `anon`; como
    a app não usa a Data API nem RLS, deixá-la ligada exporia as tabelas.
-3. **Connect → Connection string → Session pooler**: copie a URL e acrescente
-   `?uselibpqcompat=true&sslmode=require` (ver `apps/api/.env.example`).
-   - Use o *Session pooler* (porta 5432): a conexão direta
-     (`db.<ref>.supabase.co`) é só IPv6 e não funciona no Render; o
-     *Transaction pooler* (6543) não é adequado para migrations.
+3. **Connect → Connection string**: há duas URLs, ambas com
+   `?uselibpqcompat=true&sslmode=require` no final (ver `apps/api/.env.example`):
+   - **Session pooler** (porta 5432): `DATABASE_URL` do `apps/api/.env`
+     local — usada para `prisma migrate`, seed e scripts.
+   - **Transaction pooler** (porta 6543, mesmo host): `DATABASE_URL` da
+     API na Vercel — feita para muitas conexões curtas de funções serverless.
+   - Não use a conexão direta (`db.<ref>.supabase.co`): é só IPv6.
+   - Se a senha tiver caracteres especiais (`@`, `#`, `/`…), codifique-os
+     na URL (ex.: `@` → `%40`).
 
 ### 1.2 Copiar os dados do Neon
 
@@ -67,31 +72,32 @@ pg_restore -d "<SUPABASE_SESSION_POOLER_URL>" --no-owner --no-privileges comic_t
    "No pending migrations".
 2. Compare as contagens de linhas das tabelas entre Neon e Supabase
    (Supabase → Table Editor, ou `select count(*)` em cada tabela).
-3. Atualize `DATABASE_URL` no Render (passo 2) e faça redeploy.
+3. Atualize `DATABASE_URL` no projeto da API na Vercel (passo 2) e faça redeploy.
 4. Teste login e acervo online. Só então apague o projeto Neon.
 
 ---
 
-## 2. API no Render
+## 2. API na Vercel
 
-1. No [Render](https://render.com), **New → Web Service**, conectando o
-   repositório.
+A Vercel detecta o NestJS sem configuração (entrypoint `src/main.ts`) e
+roda a API como uma Vercel Function — o primeiro acesso após inatividade
+leva ~1–2 s.
+
+1. No [Vercel](https://vercel.com), **Add New → Project**, importando o
+   mesmo repositório (é um **segundo** projeto, separado do web).
 2. Preencha:
-   - **Name**: `comic-tracker-api`
+   - **Project Name**: `comic-tracker-api`
    - **Root Directory**: `apps/api`
-   - **Runtime**: `Node`
-   - **Build Command**: `npx pnpm install --prod=false && npx pnpm --filter api build`
-   - **Start Command**: `node dist/main`
-   - **Environment**: `Node 22`
-3. **Environment Variables** (seção *Environment*):
+   - **Framework Preset**: `NestJS` (detectado automaticamente)
+   - Build/Output: deixe os padrões.
+3. **Environment Variables** (ambiente *Production*):
    | Variável | Valor |
    |---|---|
-   | `DATABASE_URL` | a URL do Supabase — Session pooler (passo 1) |
-   | `PORT` | `3000` |
+   | `DATABASE_URL` | a URL do Supabase — **Transaction pooler**, porta 6543 (passo 1) |
    | `CORS_ORIGINS` | `https://seu-app.vercel.app` (domínio do web) |
    | `AUTH_SECRET` | **a mesma secret do web** — veja passo 4 |
-4. Crie o serviço. Anote a URL (ex.: `https://comic-tracker-api.onrender.com`).
-   > Render pausa serviços grátis: o primeiro acesso pode demorar ~30–50s.
+4. **Deploy**. Anote o domínio (ex.: `https://comic-tracker-api.vercel.app`)
+   e teste `/health` → `{"status":"ok"}`.
 
 ---
 
@@ -103,7 +109,7 @@ pg_restore -d "<SUPABASE_SESSION_POOLER_URL>" --no-owner --no-privileges comic_t
 3. Na aba **Settings → Environment Variables**, adicione:
    | Variável | Valor |
    |---|---|
-   | `API_URL` | a URL do Render (passo 2) |
+   | `API_URL` | a URL da API na Vercel (passo 2) |
    | `AUTH_SECRET` | **a mesma secret** dos passos 2/4 |
    | `GOOGLE_CLIENT_ID` | do Google Cloud Console (passo 4) |
    | `GOOGLE_CLIENT_SECRET` | do Google Cloud Console (passo 4) |
@@ -135,9 +141,8 @@ pg_restore -d "<SUPABASE_SESSION_POOLER_URL>" --no-owner --no-privileges comic_t
 
 ## 5. Migrações e seed
 
-Com o banco Supabase já conectado na API do Render, aplique as migrations e o
-seed no **ambiente local** (mais simples) ou via um script/CI no Render
-executando com a `DATABASE_URL` do Supabase:
+Aplique as migrations e o seed no **ambiente local**, com a `DATABASE_URL`
+do `apps/api/.env` apontando para o *Session pooler* do Supabase:
 
 ```bash
 pnpm db:generate
@@ -145,7 +150,8 @@ pnpm db:migrate --filter api        # aplica as migrations do User e afins
 pnpm --filter api db:seed           # sites de exemplo (usuário seed@comictracker.app)
 ```
 
-> Não deixe `db:migrate` no *build* do Render se quiser controle manual.
+> Não coloque `db:migrate` no *build* da Vercel: o build usa o
+> *Transaction pooler*, que não serve para migrations.
 
 ---
 
@@ -183,12 +189,12 @@ O `AUTH_SECRET` deve ser idêntico nos dois. Gere um exemplo com
 
 ## Pontos de atenção
 
-- **`AUTH_SECRET` idêntico** entre Vercel, Render e local é obrigatório —
+- **`AUTH_SECRET` idêntico** entre os dois projetos da Vercel e o local é obrigatório —
   a API decripta o token de sessão emitido pelo web. Se divergir, todo
   login devolve "Sessão expirada".
 - **`CORS_ORIGINS`** da API deve conter exatamente o domínio do web
   (sem barra final).
-- Render em free tier "dorme": o primeiro acesso da madrugada pode
-  demorar alguns segundos.
+- O Supabase grátis **pausa o projeto após 7 dias sem nenhum acesso**;
+  reative em Supabase → projeto → *Restore*.
 - O `AUTH_SECRET` é um segredo real — rotacione apenas trocando a secret
   nos dois apps e no Google Console.

@@ -1,7 +1,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { ComicSitesController } from './comic-sites.controller';
-import { ComicSitesService } from './comic-sites.service';
-import { CreateComicSiteDto } from './dto/create-comic-site.dto';
+import { ComicSitesController } from './comic-sites.controller.js';
+import { ComicSitesService } from './comic-sites.service.js';
+import { CreateComicSiteDto } from './dto/create-comic-site.dto.js';
 
 const USER = { id: 'user-1', email: 'user@example.com', name: null, avatar: null };
 

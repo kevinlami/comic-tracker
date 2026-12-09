@@ -6,8 +6,8 @@ import {
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import type { Request } from 'express';
-import { IS_PUBLIC_KEY } from './public.decorator';
-import { AuthService } from './auth.service';
+import { IS_PUBLIC_KEY } from './public.decorator.js';
+import { AuthService } from './auth.service.js';
 
 /**
  * Guard global de autenticação: todo endpoint exige

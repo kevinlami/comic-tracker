@@ -4,9 +4,9 @@ import {
   NotFoundException,
   ConflictException,
 } from '@nestjs/common';
-import { PrismaService } from '../prisma/prisma.service';
-import { CreateSiteDto } from './dto/create-site.dto';
-import { UpdateSiteDto } from './dto/update-site.dto';
+import { PrismaService } from '../prisma/prisma.service.js';
+import { CreateSiteDto } from './dto/create-site.dto.js';
+import { UpdateSiteDto } from './dto/update-site.dto.js';
 
 @Injectable()
 export class SitesService {

@@ -2,8 +2,8 @@ import { Injectable, UnauthorizedException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { decode } from '@auth/core/jwt';
 import type { JWTPayload } from 'jose';
-import { PrismaService } from '../prisma/prisma.service';
-import type { RequestUser } from './request-user';
+import { PrismaService } from '../prisma/prisma.service.js';
+import type { RequestUser } from './request-user.js';
 
 /**
  * Nomes dos cookies de sessão do Auth.js (são o "salt" usado na derivação

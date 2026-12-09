@@ -1,10 +1,10 @@
 import { Controller, Get, Post, Patch, Delete, Body, Param, Query, HttpCode, HttpStatus } from '@nestjs/common';
-import { ComicsService } from './comics.service';
-import { CreateComicDto } from './dto/create-comic.dto';
-import { UpdateComicDto } from './dto/update-comic.dto';
-import { ListComicsQueryDto } from './dto/list-comics.query.dto';
-import { CurrentUser } from '../auth/current-user.decorator';
-import type { RequestUser } from '../auth/request-user';
+import { ComicsService } from './comics.service.js';
+import { CreateComicDto } from './dto/create-comic.dto.js';
+import { UpdateComicDto } from './dto/update-comic.dto.js';
+import { ListComicsQueryDto } from './dto/list-comics.query.dto.js';
+import { CurrentUser } from '../auth/current-user.decorator.js';
+import type { RequestUser } from '../auth/request-user.js';
 
 @Controller('comics')
 export class ComicsController {

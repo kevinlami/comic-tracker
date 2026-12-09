@@ -1,11 +1,11 @@
 import { Injectable, BadRequestException, NotFoundException } from '@nestjs/common';
-import { PrismaService } from '../prisma/prisma.service';
-import { CreateComicDto } from './dto/create-comic.dto';
-import { UpdateComicDto } from './dto/update-comic.dto';
-import { ListComicsQueryDto } from './dto/list-comics.query.dto';
-import { ComicType, ComicStatus, ReadingStatus } from '../generated/enums';
-import { Prisma } from '../generated/client';
-import { validateReadingStatus } from '../common/reading-status';
+import { PrismaService } from '../prisma/prisma.service.js';
+import { CreateComicDto } from './dto/create-comic.dto.js';
+import { UpdateComicDto } from './dto/update-comic.dto.js';
+import { ListComicsQueryDto } from './dto/list-comics.query.dto.js';
+import { ComicType, ComicStatus, ReadingStatus } from '../generated/enums.js';
+import { Prisma } from '../generated/client.js';
+import { validateReadingStatus } from '../common/reading-status.js';
 
 const VALID_COMIC_TYPES = new Set(Object.values(ComicType));
 const VALID_COMIC_STATUSES = new Set(Object.values(ComicStatus));

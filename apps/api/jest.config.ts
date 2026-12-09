@@ -14,8 +14,12 @@ const config: Config = {
   moduleFileExtensions: ['js', 'json', 'ts'],
   rootDir: '.',
   testRegex: '.*\\.spec\\.ts$',
+  // A API é ESM ("type": "module", exigido pelo NestJS 12): os testes
+  // também rodam como ESM; o setup expõe o `jest` global (ver o arquivo).
+  extensionsToTreatAsEsm: ['.ts'],
+  setupFiles: ['<rootDir>/test/jest-global.setup.ts'],
   transform: {
-    '^.+\\.(t|j)s$': 'ts-jest',
+    '^.+\\.(t|j)s$': ['ts-jest', { useESM: true }],
   },
   moduleNameMapper: {
     ...pathsToModuleNameMapper(paths, { prefix: '<rootDir>/' }),

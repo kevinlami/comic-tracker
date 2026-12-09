@@ -1,5 +1,5 @@
 import { BadRequestException } from '@nestjs/common';
-import { ReadingStatus } from '../generated/enums';
+import { ReadingStatus } from '../generated/enums.js';
 
 const VALID_READING_STATUSES = new Set(Object.values(ReadingStatus));
 

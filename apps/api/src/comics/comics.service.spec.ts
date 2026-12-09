@@ -1,8 +1,8 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { BadRequestException, NotFoundException } from '@nestjs/common';
-import { ComicsService } from './comics.service';
-import { PrismaService } from '../prisma/prisma.service';
-import { ComicType, ComicStatus } from '../generated/enums';
+import { ComicsService } from './comics.service.js';
+import { PrismaService } from '../prisma/prisma.service.js';
+import { ComicType, ComicStatus } from '../generated/enums.js';
 
 describe('ComicsService', () => {
   let service: ComicsService;

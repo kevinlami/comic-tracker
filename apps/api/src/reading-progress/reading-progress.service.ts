@@ -4,12 +4,12 @@ import {
   NotFoundException,
   ConflictException,
 } from '@nestjs/common';
-import { PrismaService } from '../prisma/prisma.service';
-import { CreateReadingProgressDto } from './dto/create-reading-progress.dto';
-import { UpdateReadingProgressDto } from './dto/update-reading-progress.dto';
-import { ReadingStatus } from '../generated/enums';
-import { Prisma } from '../generated/client';
-import { validateReadingStatus } from '../common/reading-status';
+import { PrismaService } from '../prisma/prisma.service.js';
+import { CreateReadingProgressDto } from './dto/create-reading-progress.dto.js';
+import { UpdateReadingProgressDto } from './dto/update-reading-progress.dto.js';
+import { ReadingStatus } from '../generated/enums.js';
+import { Prisma } from '../generated/client.js';
+import { validateReadingStatus } from '../common/reading-status.js';
 
 const CHAPTER_NUMBER_REGEX = /^-?\d+(\.\d{1,3})?$/;
 

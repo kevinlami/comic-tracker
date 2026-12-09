@@ -1,7 +1,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { ReadingProgressController } from './reading-progress.controller';
-import { ReadingProgressService } from './reading-progress.service';
-import { CreateReadingProgressDto } from './dto/create-reading-progress.dto';
+import { ReadingProgressController } from './reading-progress.controller.js';
+import { ReadingProgressService } from './reading-progress.service.js';
+import { CreateReadingProgressDto } from './dto/create-reading-progress.dto.js';
 
 const USER = { id: 'user-1', email: 'user@example.com', name: null, avatar: null };
 

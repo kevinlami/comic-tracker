@@ -4,8 +4,8 @@ import {
   NotFoundException,
   ConflictException,
 } from '@nestjs/common';
-import { SitesService } from './sites.service';
-import { PrismaService } from '../prisma/prisma.service';
+import { SitesService } from './sites.service.js';
+import { PrismaService } from '../prisma/prisma.service.js';
 
 describe('SitesService', () => {
   let service: SitesService;

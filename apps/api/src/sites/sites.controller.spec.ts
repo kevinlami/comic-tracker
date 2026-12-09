@@ -1,7 +1,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { SitesController } from './sites.controller';
-import { SitesService } from './sites.service';
-import { CreateSiteDto } from './dto/create-site.dto';
+import { SitesController } from './sites.controller.js';
+import { SitesService } from './sites.service.js';
+import { CreateSiteDto } from './dto/create-site.dto.js';
 
 const USER = { id: 'user-1', email: 'user@example.com', name: null, avatar: null };
 

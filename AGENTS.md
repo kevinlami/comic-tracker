@@ -84,6 +84,7 @@ comic-tracker/
   * Tarefas assíncronas e Jobs
 * **Estado atual:**
   * Módulos diretamente em `src/` (não há pasta `modules`): `comics`, `sites`, `comic-sites`, `reading-progress`, `prisma`, `common`.
+  * A API é **ESM** (`"type": "module"`, exigido pelo NestJS 12): imports relativos terminam em `.js` (ex.: `./app.module.js`). Publicada na Vercel (decisão `docs/decisions/0005`).
   * Endpoints:
     * `/comics` — CRUD + filtros (`search`, `status`, `order`, `rating`, `site`, `siteStatus`, `inactive`);
     * `/sites` — CRUD;
@@ -105,7 +106,7 @@ comic-tracker/
 
 ### `docs`
 * Contém documentação de arquitetura, funcionalidades e decisões importantes do projeto.
-* Decisões registradas em `docs/decisions/` (ADRs 0001–0003) — consultar antes de alterar o comportamento do domínio.
+* Decisões registradas em `docs/decisions/` (ADRs 0001–0005) — consultar antes de alterar o comportamento do domínio.
 
 ### Variáveis de ambiente
 

@@ -1,4 +1,4 @@
-import { ComicType, ComicStatus } from '../../generated/enums';
+import { ComicType, ComicStatus } from '../../generated/enums.js';
 
 export class UpdateComicDto {
   title?: string;

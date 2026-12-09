@@ -11,11 +11,11 @@ import {
   HttpCode,
   HttpStatus,
 } from '@nestjs/common';
-import { ReadingProgressService } from './reading-progress.service';
-import { CreateReadingProgressDto } from './dto/create-reading-progress.dto';
-import { UpdateReadingProgressDto } from './dto/update-reading-progress.dto';
-import { CurrentUser } from '../auth/current-user.decorator';
-import type { RequestUser } from '../auth/request-user';
+import { ReadingProgressService } from './reading-progress.service.js';
+import { CreateReadingProgressDto } from './dto/create-reading-progress.dto.js';
+import { UpdateReadingProgressDto } from './dto/update-reading-progress.dto.js';
+import { CurrentUser } from '../auth/current-user.decorator.js';
+import type { RequestUser } from '../auth/request-user.js';
 
 @Controller('reading-progress')
 export class ReadingProgressController {

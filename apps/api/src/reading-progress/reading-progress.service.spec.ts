@@ -4,8 +4,8 @@ import {
   NotFoundException,
   ConflictException,
 } from '@nestjs/common';
-import { ReadingProgressService } from './reading-progress.service';
-import { PrismaService } from '../prisma/prisma.service';
+import { ReadingProgressService } from './reading-progress.service.js';
+import { PrismaService } from '../prisma/prisma.service.js';
 
 describe('ReadingProgressService', () => {
   let service: ReadingProgressService;

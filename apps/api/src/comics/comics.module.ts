@@ -1,6 +1,6 @@
 import { Module } from '@nestjs/common';
-import { ComicsService } from './comics.service';
-import { ComicsController } from './comics.controller';
+import { ComicsService } from './comics.service.js';
+import { ComicsController } from './comics.controller.js';
 
 @Module({
   providers: [ComicsService],

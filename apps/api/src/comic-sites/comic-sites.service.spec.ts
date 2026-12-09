@@ -4,8 +4,8 @@ import {
   NotFoundException,
   ConflictException,
 } from '@nestjs/common';
-import { ComicSitesService } from './comic-sites.service';
-import { PrismaService } from '../prisma/prisma.service';
+import { ComicSitesService } from './comic-sites.service.js';
+import { PrismaService } from '../prisma/prisma.service.js';
 
 describe('ComicSitesService', () => {
   let service: ComicSitesService;

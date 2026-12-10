@@ -1,0 +1,22 @@
+{
+  "manifest_version": 3,
+  "name": "Comic Tracker",
+  "version": "0.1.0",
+  "description": "Identifica o quadrinho pela URL da aba e registra a leitura no Comic Tracker.",
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "comic-tracker@extension",
+      "strict_min_version": "128.0"
+    }
+  },
+  "permissions": ["activeTab", "cookies", "storage"],
+  "optional_host_permissions": ["http://*/*", "https://*/*"],
+  "action": {
+    "default_title": "Comic Tracker",
+    "default_popup": "popup.html"
+  },
+  "options_ui": {
+    "page": "options.html",
+    "open_in_tab": true
+  }
+}

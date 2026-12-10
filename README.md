@@ -31,7 +31,8 @@ O projeto utiliza um monorepo baseado em PNPM Workspaces:
 comic-tracker/
 ├── apps/
 │   ├── api/        # Backend - NestJS
-│   └── web/        # Frontend - Next.js
+│   ├── web/        # Frontend - Next.js
+│   └── extension/  # Extensão Firefox (ver apps/extension/README.md)
 ├── packages/       # Pacotes compartilhados (quando necessário)
 ├── package.json
 └── pnpm-workspace.yaml

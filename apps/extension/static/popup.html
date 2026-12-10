@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <title>Comic Tracker</title>
+    <link rel="stylesheet" href="popup.css" />
+    <script type="module" src="popup.js"></script>
+  </head>
+  <body>
+    <header>
+      <h1>Comic Tracker</h1>
+      <button type="button" id="options-button" class="link">Opções</button>
+    </header>
+
+    <p id="status-message" class="status">Identificando a página…</p>
+    <button type="button" id="status-action" hidden></button>
+
+    <form id="reading-form" hidden>
+      <section id="match-info" class="match" hidden>
+        <p class="label">Obra encontrada</p>
+        <p id="comic-title" class="title"></p>
+        <p id="comic-meta" class="meta"></p>
+      </section>
+
+      <fieldset id="new-comic-fields">
+        <p class="label">Obra não encontrada: cadastrar</p>
+        <label>
+          Título
+          <input name="title" required autocomplete="off" />
+        </label>
+        <label>
+          Tipo
+          <select name="type">
+            <option value="MANGA">Mangá</option>
+            <option value="MANHWA">Manhwa</option>
+            <option value="MANHUA">Manhua</option>
+            <option value="WEBTOON">Webtoon</option>
+            <option value="COMIC">Comic</option>
+            <option value="OTHER">Outro</option>
+          </select>
+        </label>
+        <p id="known-site" class="meta"></p>
+        <label id="site-name-field">
+          Site (será cadastrado)
+          <input name="siteName" autocomplete="off" />
+        </label>
+      </fieldset>
+
+      <label>
+        Capítulo
+        <input
+          name="chapter"
+          inputmode="decimal"
+          autocomplete="off"
+          placeholder="Não identificado na URL"
+        />
+      </label>
+      <label>
+        URL do capítulo
+        <input name="chapterUrl" type="url" required />
+      </label>
+      <label>
+        Lido em
+        <input name="readAt" type="datetime-local" required />
+      </label>
+
+      <p id="form-error" class="error" hidden></p>
+      <button type="submit" id="submit-button">Salvar</button>
+    </form>
+  </body>
+</html>

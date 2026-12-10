@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <title>Comic Tracker — Opções</title>
+    <link rel="stylesheet" href="popup.css" />
+    <style>
+      body {
+        width: auto;
+        max-width: 480px;
+        padding: 24px;
+      }
+    </style>
+    <script type="module" src="options.js"></script>
+  </head>
+  <body>
+    <h1>Comic Tracker — Opções</h1>
+    <p class="meta">
+      A extensão usa o login que você já fez no Comic Tracker (web) neste
+      navegador e registra a leitura pela API.
+    </p>
+    <br />
+    <form id="options-form">
+      <label>
+        Endereço do Comic Tracker (web)
+        <input name="webUrl" type="url" required placeholder="https://seu-comic-tracker.vercel.app" />
+      </label>
+      <label>
+        Endereço da API
+        <input name="apiUrl" type="url" required placeholder="https://sua-api.vercel.app" />
+      </label>
+      <p id="options-message" class="meta" hidden></p>
+      <button type="submit">Salvar e autorizar acesso</button>
+    </form>
+  </body>
+</html>

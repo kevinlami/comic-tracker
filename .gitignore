@@ -4,12 +4,14 @@
 /build
 /apps/api/node_modules
 /apps/web/node_modules
+/apps/extension/node_modules
 /apps/api/.env
 /apps/web/.env
 /apps/web/.next
 # Gerado pelo Next.js a cada dev/build (o conteúdo alterna entre os dois)
 /apps/web/next-env.d.ts
 /apps/api/dist
+/apps/extension/dist
 
 # TypeScript build cache
 *.tsbuildinfo

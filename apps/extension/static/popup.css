@@ -1,0 +1,110 @@
+:root {
+  color-scheme: light dark;
+  font-family: system-ui, sans-serif;
+  font-size: 14px;
+}
+
+body {
+  width: 320px;
+  margin: 0;
+  padding: 12px;
+}
+
+header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+
+h1 {
+  margin: 0;
+  font-size: 16px;
+}
+
+form,
+fieldset {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+fieldset[disabled] {
+  display: none;
+}
+
+label {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-weight: 600;
+}
+
+input,
+select {
+  font: inherit;
+  font-weight: 400;
+  padding: 4px 6px;
+}
+
+button {
+  font: inherit;
+  padding: 6px 10px;
+  cursor: pointer;
+}
+
+button.link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: LinkText;
+  text-decoration: underline;
+}
+
+button:disabled {
+  cursor: progress;
+}
+
+p {
+  margin: 0;
+}
+
+.label {
+  font-size: 12px;
+  text-transform: uppercase;
+  opacity: 0.7;
+}
+
+.title {
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.meta,
+.status {
+  opacity: 0.85;
+}
+
+.status {
+  margin-bottom: 8px;
+}
+
+.match {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.error {
+  color: #c62828;
+}
+
+[hidden] {
+  display: none !important;
+}

@@ -22,6 +22,7 @@ describe('ComicSitesService', () => {
     };
     site: {
       findFirst: jest.Mock;
+      findMany: jest.Mock;
     };
   };
 
@@ -70,6 +71,7 @@ describe('ComicSitesService', () => {
       },
       site: {
         findFirst: jest.fn(),
+        findMany: jest.fn(),
       },
     };
 
@@ -566,5 +568,70 @@ describe('ComicSitesService', () => {
         expect((error as Error).message).toBe('Connection refused');
       }
     });
+  });
+
+  describe('matchByUrl', () => {
+    const chapterUrl =
+      'https://mangaplus.shueisha.co.jp/solo-leveling/chapter-13';
+
+    it('returns the linked comic, its site and the chapter from the URL', async () => {
+      prisma.comicSite.findMany.mockResolvedValue([existingComicSite]);
+
+      const result = await service.matchByUrl(chapterUrl, 'user-1');
+
+      expect(prisma.comicSite.findMany).toHaveBeenCalledWith({
+        where: { comic: { userId: 'user-1' } },
+        include: {
+          comic: { include: { readingProgress: true } },
+          site: true,
+        },
+      });
+      expect(result).toEqual({
+        url: chapterUrl,
+        chapterNumber: '13',
+        site: existingSite,
+        comicSite: existingComicSite,
+      });
+      expect(prisma.site.findMany).not.toHaveBeenCalled();
+    });
+
+    it('returns only the site of the same domain when no comic matches', async () => {
+      const otherSite = { ...existingSite, id: 'site-2', baseUrl: 'https://other.com' };
+      prisma.comicSite.findMany.mockResolvedValue([]);
+      prisma.site.findMany.mockResolvedValue([otherSite, existingSite]);
+
+      const result = await service.matchByUrl(
+        'https://mangaplus.shueisha.co.jp/new-comic/read/abc',
+        'user-1',
+      );
+
+      expect(prisma.site.findMany).toHaveBeenCalledWith({
+        where: { userId: 'user-1' },
+        orderBy: [{ isActive: 'desc' }, { name: 'asc' }],
+      });
+      expect(result.site).toBe(existingSite);
+      expect(result.comicSite).toBeNull();
+      expect(result.chapterNumber).toBeNull();
+    });
+
+    it('returns no site when the domain is unknown', async () => {
+      prisma.comicSite.findMany.mockResolvedValue([]);
+      prisma.site.findMany.mockResolvedValue([existingSite]);
+
+      const result = await service.matchByUrl('https://unknown.com/x', 'user-1');
+
+      expect(result.site).toBeNull();
+      expect(result.comicSite).toBeNull();
+    });
+
+    it.each([undefined, '', '   ', 'not a url', 'about:blank'])(
+      'throws BadRequestException for url %p',
+      async (url) => {
+        await expect(service.matchByUrl(url, 'user-1')).rejects.toBeInstanceOf(
+          BadRequestException,
+        );
+        expect(prisma.comicSite.findMany).not.toHaveBeenCalled();
+      },
+    );
   });
 });

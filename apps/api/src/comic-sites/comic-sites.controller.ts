@@ -31,6 +31,12 @@ export class ComicSitesController {
     return this.comicSitesService.findAll(siteId, user.id);
   }
 
+  /** Identifica obra e capítulo pela URL da página de leitura (extensão). */
+  @Get('match')
+  match(@Query('url') url: string | undefined, @CurrentUser() user: RequestUser) {
+    return this.comicSitesService.matchByUrl(url, user.id);
+  }
+
   @Get(':id')
   findOne(@Param('id') id: string, @CurrentUser() user: RequestUser) {
     return this.comicSitesService.findOne(id, user.id);

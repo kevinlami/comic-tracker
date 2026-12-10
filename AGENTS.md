@@ -25,9 +25,9 @@ bypass de Cloudflare ou qualquer mecanismo para acessar e extrair dados dos
 sites. Os dados de quadrinhos, capítulos e progresso vêm do cadastro do
 usuário.
 
-Futuramente, uma extensão Firefox identificará a URL da página atualmente
-aberta e permitirá atualizar o progresso de leitura. A identificação de
-quadrinho/capítulo pela URL será implementada em uma etapa posterior.
+Uma extensão Firefox (`apps/extension`) lê **apenas a URL** da aba aberta,
+identifica o quadrinho e o capítulo por heurística na API e permite
+atualizar a leitura ou cadastrar a obra (decisão `docs/decisions/0006`).
 
 O projeto é um monorepo utilizando PNPM Workspaces.
 
@@ -41,7 +41,8 @@ A estrutura principal é:
 comic-tracker/
 ├── apps/
 │   ├── web/
-│   └── api/
+│   ├── api/
+│   └── extension/
 │
 ├── packages/
 │
@@ -72,6 +73,11 @@ comic-tracker/
   * Escritas (criar/editar/excluir) via **Server Actions** (`app/*/actions.ts`), que validam o formulário, chamam o service e encerram com `revalidatePath`/`redirect`.
   * Busca, filtros e ordenação do acervo vivem na **URL** (ver decisão `docs/decisions/0003`).
 
+### `apps/extension`
+* **Descrição:** Extensão Firefox (Manifest V3): popup + página de opções (decisão `docs/decisions/0006`).
+* **Tecnologias:** TypeScript (estrito) compilado com `tsc`, sem bundler e sem dependências de runtime; `static/` (manifest, HTML, CSS) é copiado para `dist/`, que é a pasta carregada no Firefox.
+* **Convenções:** lê só a URL da aba (sem scraping); identificação feita pela API (`GET /comic-sites/match`); autentica com o cookie de sessão do web como `Bearer` (ADR 0004); escritas pelos endpoints existentes.
+
 ### `apps/api`
 * **Descrição:** Backend da aplicação.
 * **Tecnologias Principais:** NestJS 12, TypeScript (estrito), Prisma 7 + PostgreSQL, Jest, oxlint.
@@ -88,7 +94,7 @@ comic-tracker/
   * Endpoints:
     * `/comics` — CRUD + filtros (`search`, `status`, `order`, `rating`, `site`, `siteStatus`, `inactive`);
     * `/sites` — CRUD;
-    * `/comic-sites` — CRUD dos vínculos obra↔site (+ `?siteId=`);
+    * `/comic-sites` — CRUD dos vínculos obra↔site (+ `?siteId=`) e `GET /comic-sites/match?url=` (identifica obra/capítulo pela URL — usado pela extensão);
     * `/reading-progress` — CRUD + `PUT /reading-progress/:comicId` (upsert idempotente usado para registrar a última leitura — decisão `docs/decisions/0001`).
   * Prisma: schema em `prisma/schema.prisma`; client gerado em `src/generated`; migrations em `prisma/migrations`; seed em `prisma/seed.ts` (`pnpm --filter api db:seed`).
 
@@ -106,7 +112,7 @@ comic-tracker/
 
 ### `docs`
 * Contém documentação de arquitetura, funcionalidades e decisões importantes do projeto.
-* Decisões registradas em `docs/decisions/` (ADRs 0001–0005) — consultar antes de alterar o comportamento do domínio.
+* Decisões registradas em `docs/decisions/` (ADRs 0001–0006) — consultar antes de alterar o comportamento do domínio.
 
 ### Variáveis de ambiente
 
@@ -124,6 +130,7 @@ comic-tracker/
 | `pnpm --filter api test` | Testes unitários (Jest) |
 | `pnpm --filter api lint` | Lint da API (oxlint) |
 | `pnpm --filter web lint` / `pnpm --filter web build` | Lint (ESLint) / build do Web |
+| `pnpm --filter extension build` | Build da extensão Firefox em `apps/extension/dist` (ver `apps/extension/README.md`) |
 
 ---
 

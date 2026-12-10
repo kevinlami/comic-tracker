@@ -8,6 +8,12 @@ import { PrismaService } from '../prisma/prisma.service.js';
 import { CreateComicSiteDto } from './dto/create-comic-site.dto.js';
 import { UpdateComicSiteDto } from './dto/update-comic-site.dto.js';
 import { Prisma } from '../generated/client.js';
+import {
+  extractChapterNumber,
+  findComicSiteForUrl,
+  normalizeHost,
+  parseHttpUrl,
+} from './comic-url-match.js';
 
 @Injectable()
 export class ComicSitesService {
@@ -101,6 +107,63 @@ export class ComicSitesService {
         site: true,
       },
     });
+  }
+
+  /**
+   * Identifica, pela URL de uma página de leitura, o vínculo (obra + site)
+   * a que ela pertence e o número do capítulo — usado pela extensão do
+   * navegador (decisão `docs/decisions/0006`). Nenhum site é acessado: é
+   * só heurística sobre a URL e os vínculos já cadastrados.
+   *
+   * - `comicSite`: vínculo encontrado (com obra e progresso) ou `null`;
+   * - `site`: site cadastrado do mesmo domínio (o do vínculo, se houver),
+   *   para cadastrar uma obra nova já no site certo;
+   * - `chapterNumber`: capítulo extraído da URL ou `null` quando ela não o
+   *   deixa claro.
+   */
+  async matchByUrl(rawUrl: string | undefined, userId: string) {
+    if (typeof rawUrl !== 'string' || rawUrl.trim().length === 0) {
+      throw new BadRequestException('url is required and must not be empty');
+    }
+
+    const tabUrl = parseHttpUrl(rawUrl);
+    if (!tabUrl) {
+      throw new BadRequestException('url must be a valid http(s) URL');
+    }
+
+    const comicSites = await this.prisma.comicSite.findMany({
+      where: { comic: { userId } },
+      include: {
+        comic: { include: { readingProgress: true } },
+        site: true,
+      },
+    });
+    const comicSite = findComicSiteForUrl(tabUrl, comicSites);
+
+    const site = comicSite?.site ?? (await this.findSiteByHost(tabUrl, userId));
+
+    return {
+      url: tabUrl.toString(),
+      chapterNumber: extractChapterNumber(tabUrl),
+      site,
+      comicSite,
+    };
+  }
+
+  /** Site do usuário com o mesmo domínio da URL (ativos primeiro). */
+  private async findSiteByHost(url: URL, userId: string) {
+    const host = normalizeHost(url.hostname);
+    const sites = await this.prisma.site.findMany({
+      where: { userId },
+      orderBy: [{ isActive: 'desc' }, { name: 'asc' }],
+    });
+
+    return (
+      sites.find((site) => {
+        const baseUrl = parseHttpUrl(site.baseUrl);
+        return baseUrl !== null && normalizeHost(baseUrl.hostname) === host;
+      }) ?? null
+    );
   }
 
   async findOne(id: string, userId: string) {
